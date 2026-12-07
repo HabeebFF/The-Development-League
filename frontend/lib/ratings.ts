@@ -84,10 +84,19 @@ export function ratingTone(r: number): RatingTone {
 }
 
 export const TONE_CLASSES: Record<RatingTone, string> = {
-  low: "bg-rate-low text-white",
-  mid: "bg-rate-mid text-accent-ink",
-  high: "bg-rate-high text-[#04140a]",
-  elite: "bg-gradient-to-br from-lion-hot to-rate-high text-[#04140a] shadow-[0_0_14px_rgb(255_204_77/0.65)]",
+  // Design system rating chips: 9+ solid gold, 7.5+ gold outline, 6 to 7.4 neutral, under 6 red text.
+  low: "bg-panel-2 text-hot-text",
+  mid: "bg-panel-2 text-text",
+  high: "text-accent shadow-[inset_0_0_0_1px_var(--lion)]",
+  elite: "bg-accent text-accent-ink",
+};
+
+/** Bar fills for rating charts: gold for 9+, deep gold for 7.5+, grey in the middle, red under 6. */
+export const TONE_BARS: Record<RatingTone, string> = {
+  low: "bg-hot",
+  mid: "bg-line",
+  high: "bg-lion-deep",
+  elite: "bg-accent",
 };
 
 /** 7 shows as "7.0", like the football apps. */

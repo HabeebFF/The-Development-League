@@ -1,19 +1,19 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 
 import type { MatchDay, Paged } from "@/lib/api";
-import { currentSeason, dayName, playedNewestFirst, rows, shortDate, type Season, type Standings, type StandingRow } from "@/lib/league";
+import { currentSeason, dayName, playedNewestFirst, rows, shortDate, teamTag, type Season, type Standings, type StandingRow } from "@/lib/league";
 import { periodLabel, type Awards } from "@/lib/awards";
-import { podiumOrder, seasonWeek } from "@/lib/home";
+import { seasonWeek } from "@/lib/home";
+import { clock, countdown, mapLine, nextSession, nightName, type Nights } from "@/lib/scrims";
 import { killsLabel, killsPath, type KillList } from "@/lib/kills";
-import { SECTIONS } from "@/lib/nav";
 import type { DayRatings } from "@/lib/ratings";
 import { useApi } from "@/lib/useApi";
 import { useAuth } from "@/components/Auth";
 import { useCountUp } from "@/lib/useCountUp";
 import EmptyState from "@/components/ui/EmptyState";
-import LionMark from "@/components/ui/LionMark";
 import MatchCard from "@/components/ui/MatchCard";
 import PlayerAvatar from "@/components/ui/PlayerAvatar";
 import SectionHeader from "@/components/ui/SectionHeader";
@@ -22,46 +22,17 @@ import TrophyCard from "@/components/ui/TrophyCard";
 import ScrimLobby from "@/components/scrims/ScrimLobby";
 
 import CardCountdown from "./CardCountdown";
-import ExploreGrid from "./ExploreGrid";
 import DcKingSpotlight from "../dc/DcKingSpotlight";
 import Shoutouts from "../dc/Shoutouts";
 
 import FanZone from "./FanZone";
 import { Skeleton, SkeletonRows } from "./Loading";
 import MatchDayCard from "./MatchDayCard";
+import MatchResultCard from "./MatchResultCard";
 import TournamentBanner from "./TournamentBanner";
 import WeekStars from "./WeekStars";
 import RatingBadge from "./RatingBadge";
 import { TeamMark } from "./TeamBadge";
-
-/** A top-three team on the podium: big place number, crest, name and points. 1st stands tallest. */
-function PodiumCard({ row }: { row: StandingRow }) {
-  const first = row.rank === 1;
-  const metal = row.rank === 1 ? "from-[var(--gold-hi)] to-[var(--gold)]" : row.rank === 2 ? "from-[var(--silver-hi)] to-[var(--silver)]" : "from-[var(--bronze-hi)] to-[var(--bronze)]";
-  return (
-    <Link
-      href={`/teams/${row.team.slug}`}
-      className={`card card-hover flex flex-col items-center gap-2 px-3 pb-5 text-center ${
-        first ? "order-first col-span-2 pt-7 sm:order-none sm:col-span-1 bg-[radial-gradient(90%_60%_at_50%_0%,rgb(255_224_138/0.18),transparent_70%)]" : "pt-5 sm:mt-8"
-      }`}
-    >
-      <span className={`num bg-gradient-to-b ${metal} bg-clip-text leading-[0.8] text-transparent ${first ? "text-8xl" : "text-6xl"}`}>{row.rank}</span>
-      <TeamMark team={row.team} size="lg" />
-      <span className="w-full truncate font-display text-xl leading-tight font-extrabold uppercase">{row.team.name}</span>
-      <span className="num text-3xl leading-none">
-        <Count value={row.total_points} />
-        <span className="ml-1 text-sm tracking-[0.14em] text-muted">PTS</span>
-      </span>
-      <span className="text-xs text-muted">
-        <span className={row.booyahs ? "text-accent-2" : ""}>
-          {row.booyahs} Booyah{row.booyahs === 1 ? "" : "s"}
-        </span>{" "}
-        · {row.kills} kills
-      </span>
-      <span className={`mt-1 h-1 w-full bg-gradient-to-r ${metal} ${first ? "shadow-[0_0_18px_var(--gold)]" : ""}`} aria-hidden />
-    </Link>
-  );
-}
 
 /** A number that counts up when it scrolls in. */
 function Count({ value }: { value: number }) {
@@ -69,7 +40,8 @@ function Count({ value }: { value: number }) {
   return <span ref={ref}>{shown}</span>;
 }
 
-/** The front page: lion hero, podium, results ticker, top fragger, Saturday's cards and the week's awards. */
+/** The front page (Figma "Home"): the latest day's recap, what's next, the top three, the latest
+ * results, Team of the Week, the week's top fraggers, then tonight's lobby, the fan zone and awards. */
 export default function HomeView() {
   const canWatch = !!useAuth().me?.can_watch_replays; // replays are for league teams
   const seasons = useApi<Paged<Season>>("/seasons?page_size=100");
@@ -80,68 +52,68 @@ export default function HomeView() {
 
   const played = days.data ? playedNewestFirst(rows(days.data)) : [];
   const latest = played[0] ?? null;
-  // The headline table is the latest match day's, not the season's running total.
-  const standings = useApi<Standings>(slug && latest && `/seasons/${slug}/standings?match_day=${latest.id}`);
+  // The recap is the latest match day's table; the side table is the season's running total.
+  const dayTable = useApi<Standings>(slug && latest && `/seasons/${slug}/standings?match_day=${latest.id}`);
+  const overall = useApi<Standings>(slug && latest && `/seasons/${slug}/standings`);
   const next = upcoming.data ? rows(upcoming.data).filter((d) => d.id !== latest?.id) : [];
   const recent = played
     .flatMap((d) => d.matches.filter((m) => m.played).map((m) => ({ ...m, day: d })))
     .sort((a, b) => (b.started_at ?? "").localeCompare(a.started_at ?? ""));
   const replays = recent.slice(0, 4);
-  const ticker = recent.slice(0, 10);
+  const results = recent.slice(0, 4);
   const loadingDays = !!season && !days.data && !days.error;
-  const matchesPlayed = played.reduce((n, d) => n + d.matches.filter((m) => m.played).length, 0);
   const week = season && latest ? seasonWeek(season.starts_on, latest.date) : null;
-  const podium = standings.data ? podiumOrder(standings.data.rows) : [];
+  const winner = dayTable.data?.rows[0] ?? null;
+  const runnerUp = dayTable.data?.rows[1] ?? null;
 
   return (
     <>
-      <section className="relative overflow-hidden border-b border-line">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(50rem_26rem_at_78%_30%,rgb(245_165_36/0.22),transparent_60%),radial-gradient(30rem_20rem_at_10%_90%,rgb(255_46_77/0.1),transparent_60%)]" />
-        <div className="hex-grid pointer-events-none absolute inset-0 opacity-40" />
-        <LionMark className="pointer-events-none absolute top-1/2 -right-16 h-[22rem] w-[22rem] -translate-y-1/2 opacity-[0.13] sm:right-0 sm:h-[34rem] sm:w-[34rem]" />
-        <div className="stagger relative mx-auto max-w-7xl px-4 pt-10 pb-10 sm:pt-16 sm:pb-14">
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <span className="eyebrow">{[season?.name ?? "Free Fire esports", week ? `Week ${week}` : null].filter(Boolean).join(" · ")}</span>
-            {latest && <span className="chip chip-hot">Latest: {dayName(latest)}</span>}
+      <section className="mx-auto grid max-w-7xl gap-0.5 px-0 sm:px-4 sm:pt-8 lg:grid-cols-[minmax(0,1fr)_334px] lg:gap-5">
+        {/* The recap: who took the latest day. */}
+        <div className="hatch relative flex min-h-[340px] flex-col justify-end px-4 pt-16 pb-8 sm:min-h-[460px] sm:px-10 sm:pb-10">
+          <p className="kicker">
+            {latest
+              ? [dayName(latest), "Recap"].join(" · ")
+              : [season?.name ?? "Free Fire esports", week ? `Week ${week}` : null].filter(Boolean).join(" · ")}
           </p>
-          <h1 className="mt-3 font-display text-[clamp(3.25rem,13vw,7.5rem)] leading-[0.86] font-black tracking-[-0.01em] uppercase">
-            The Development
-            <br />
-            <span className="text-lion-gradient">League</span>
+          <h1 className="mt-2 font-display text-[52px] leading-[0.88] font-black uppercase sm:text-[clamp(4rem,8vw,7.5rem)]">
+            {winner && latest ? (
+              <>
+                {winner.team.name} take
+                <br />
+                {dayName(latest)}
+              </>
+            ) : (
+              <>
+                The Development
+                <br />
+                <span className="text-accent">League</span>
+              </>
+            )}
           </h1>
-          <p className="mt-4 max-w-xl text-muted sm:mt-5 sm:text-lg">
-            Free Fire&apos;s proving ground. 8PM and 10PM scrims, the full table, every result, each player&apos;s kills and rating, and
-            every match again as a 2D replay.
+          <p className="mt-4 max-w-md text-[15px] leading-relaxed text-text-2 sm:text-base">
+            {winner && latest
+              ? recapLine(winner, runnerUp)
+              : "Free Fire's proving ground. 8PM and 10PM scrims, the full table, every result, each player's kills and rating, and every match again as a 2D replay."}
           </p>
           <TournamentBanner />
-          <div className="mt-7 flex flex-wrap gap-3">
-            <Link href="/standings" className="btn btn-primary px-6 text-base">
-              View standings <span aria-hidden>&rarr;</span>
+          <div className="mt-6 flex flex-wrap gap-2.5">
+            <Link href={latest ? `/results/${latest.id}` : "/results"} className="btn btn-primary">
+              Match centre
             </Link>
-            <Link href={latest ? `/results/${latest.id}` : "/results"} className="btn px-6 text-base">
-              Latest results
+            <Link href={recent[0] ? `/matches/${recent[0].id}/rotations` : "/standings"} className="btn btn-outline">
+              {recent[0] ? "Watch rotations" : "View standings"}
             </Link>
           </div>
-          {latest && (
-            <dl className="mt-9 grid max-w-lg grid-cols-3 gap-4">
-              {(
-                [
-                  ["Matches", matchesPlayed],
-                  ["Match days", played.length],
-                  ["Teams", standings.data?.rows.length ?? null],
-                ] as [string, number | null][]
-              ).map(([label, value]) => (
-                <div key={label} className="border-l-2 border-accent/60 pl-3">
-                  <dt className="text-[10px] font-bold tracking-[0.2em] text-muted uppercase">{label}</dt>
-                  <dd className="num text-3xl sm:text-4xl">{value == null ? "–" : <Count value={value} />}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
+        </div>
+
+        <div className="flex flex-col gap-0.5 lg:gap-5">
+          <NextUp />
+          <TopThree table={overall.data} error={overall.error} loading={!!latest && !overall.data} />
         </div>
       </section>
 
-      <div className="mx-auto max-w-7xl space-y-14 px-4 py-10 sm:py-14">
+      <div className="mx-auto max-w-7xl space-y-16 px-4 py-12 sm:space-y-24 sm:py-16">
         {seasons.error && <p className="text-bad">{seasons.error}</p>}
         {seasons.data && !season && (
           <EmptyState title="Season loading up">The first season hasn&apos;t started yet. The table and results appear here once it does.</EmptyState>
@@ -150,53 +122,23 @@ export default function HomeView() {
 
         {season && (
           <section>
-            <SectionHeader title="Top of the table" href="/standings" link="Full standings" />
-            {latest && (
-              <p className="-mt-2 mb-4 text-sm text-muted">
-                {dayName(latest)}
-                {latest.date ? ` · ${shortDate(latest.date)}` : ""}
-              </p>
-            )}
-            {days.data && !latest ? (
-              <EmptyState title="No matches yet">The podium fills in after the first match day is uploaded.</EmptyState>
-            ) : podium.length ? (
-              <div className="stagger grid grid-cols-2 items-start gap-3 sm:grid-cols-3">
-                {podium.map((r) => (
-                  <PodiumCard key={r.team.id} row={r} />
-                ))}
-              </div>
-            ) : standings.error ? (
-              <p className="text-bad">{standings.error}</p>
-            ) : (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                <Skeleton className="col-span-2 h-60 sm:col-span-1" />
-                <Skeleton className="h-52" />
-                <Skeleton className="h-52" />
-              </div>
-            )}
-          </section>
-        )}
-
-        {season && (
-          <section>
+            {latest && <p className="kicker mb-1">{[dayName(latest), latest.date ? shortDate(latest.date) : null].filter(Boolean).join(" · ")}</p>}
             <SectionHeader title="Latest results" href="/results" link="All results" />
-            {ticker.length ? (
-              <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-color:var(--line)_transparent] [scrollbar-width:thin]">
-                {ticker.map((m) => (
-                  <MatchCard
+            {results.length ? (
+              <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0">
+                {results.map((m) => (
+                  <MatchResultCard
                     key={m.id}
-                    href={`/matches/${m.id}`}
-                    map={m.map}
-                    label={`${dayName(m.day)} · M${m.number}`}
-                    booyah={m.booyah?.name}
-                    className="w-[78vw] max-w-[300px] shrink-0 snap-start sm:w-[280px]"
+                    match={m}
+                    label={`${dayName(m.day)} · Match ${m.number}`}
+                    className="w-[300px] shrink-0 snap-start lg:w-auto"
                   />
                 ))}
               </div>
             ) : loadingDays ? (
               <div className="flex gap-3 overflow-hidden">
                 {[0, 1, 2].map((i) => (
-                  <Skeleton key={i} className="h-40 w-[280px] shrink-0" />
+                  <Skeleton key={i} className="h-56 w-[300px] shrink-0" />
                 ))}
               </div>
             ) : (
@@ -205,19 +147,41 @@ export default function HomeView() {
           </section>
         )}
 
-        <ScrimLobby />
+        <section className="grid items-center gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <div>
+            <p className="kicker">New cards every Saturday</p>
+            <h2 className="mt-2 font-display text-[44px] leading-[0.88] font-black sm:text-[88px]">
+              Team of
+              <br />
+              the week
+            </h2>
+            <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-text-2">
+              Cards picked by rating across every scrim this week, revealed Saturday 00:00 WAT.
+            </p>
+            <Link href="/cards" className="btn btn-primary mt-6">
+              Open the reveal
+            </Link>
+          </div>
+          <div className="min-w-0">
+            <CardCountdown />
+            <WeekStars />
+          </div>
+        </section>
+
+        {season && (
+          <section className="grid gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:gap-20">
+            <TopFraggers />
+            <PlayerOfTheDay />
+          </section>
+        )}
+
+        <div id="lobby" className="scroll-mt-24">
+          <ScrimLobby />
+        </div>
 
         <DcKingSpotlight />
 
         <Shoutouts />
-
-        {season && <Stars />}
-
-        <section>
-          <SectionHeader title="New cards every Saturday" href="/cards" link="All player cards" />
-          <CardCountdown />
-          <WeekStars />
-        </section>
 
         <FanZone />
 
@@ -237,13 +201,13 @@ export default function HomeView() {
         {replays.length > 0 && (
           <section>
             <SectionHeader title="Watch replays" href={`/matches/${replays[0].id}/replay`} link={canWatch ? "Latest 2D replay" : "2D replays · teams only"} />
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {replays.map((m) => (
                 <MatchCard
                   key={m.id}
                   href={m.vod_url || `/matches/${m.id}/replay`}
                   map={m.map}
-                  label={`M${m.number}`}
+                  label={`Match ${m.number}`}
                   booyah={m.booyah?.name}
                   footer={m.vod_url ? "Watch video" : canWatch ? "2D replay" : "2D replay · teams only"}
                 />
@@ -251,70 +215,171 @@ export default function HomeView() {
             </div>
           </section>
         )}
-
-        <section>
-          <SectionHeader title="Explore the league" />
-          <ExploreGrid links={EXPLORE} />
-        </section>
       </div>
     </>
   );
 }
 
-// The League and Players pages, with the same names as the menus.
-const EXPLORE = SECTIONS.filter((s) => s.key !== "predict").flatMap((s) => s.links);
+/** One line under the recap headline: the winner's Booyahs, kills and margin. */
+function recapLine(w: StandingRow, second: StandingRow | null): string {
+  const booyahs = w.booyahs === 1 ? "One Booyah" : w.booyahs ? `${w.booyahs} Booyahs` : "No Booyah";
+  const gap = second ? w.total_points - second.total_points : null;
+  const margin = gap ? `, ${gap} point${gap === 1 ? "" : "s"} clear of ${second!.team.name}` : "";
+  return `${booyahs}, ${w.kills} kills and ${w.total_points} points on the day${margin}.`;
+}
 
-/** Spotlight: this week's top fragger, and the latest day's best-rated player. */
-function Stars() {
-  const kills = useApi<KillList>(killsPath("week", null));
-  const ratings = useApi<DayRatings>("/ratings");
-  const top = kills.data?.players[0];
-  const star = ratings.data?.players.find((p) => p.player_id === ratings.data?.star);
-  if (!kills.data && !ratings.data) return null;
-  if (!(top && top.kills > 0) && !star) return null;
+/** "Next up": the next scrim session, a live countdown to it, and the way into Predict. */
+function NextUp() {
+  const { site } = useAuth();
+  const lobby = useApi<Nights>("/scrims/tonight");
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+  const s = lobby.data ? nextSession(lobby.data.nights ?? [], now) : null;
+  if (!s) return null;
+  const left = countdown(s.starts_at, now);
+  const maps = mapLine(s);
+  const closes = clock(new Date(new Date(s.starts_at).getTime() - 60_000).toISOString());
   return (
-    <section>
-      <SectionHeader title="Top fragger this week" href="/kills" link="Kill list" />
-      <div className="grid gap-3 lg:grid-cols-[3fr_2fr]">
-        {top && top.kills > 0 ? (
-          <Link
-            href="/kills"
-            className="card card-hover grid grid-cols-[auto_1fr] items-center gap-5 overflow-hidden bg-[radial-gradient(80%_120%_at_0%_50%,rgb(255_46_77/0.16),transparent_70%)] p-5"
-          >
-            <PlayerAvatar name={top.player} colour={top.team?.primary_color} size="xl" />
-            <span className="min-w-0">
-              <span className="chip chip-hot">{kills.data ? killsLabel(kills.data) : "This week"}</span>
-              <span className="num mt-2 block text-7xl leading-[0.85] sm:text-8xl">
-                <Count value={top.kills} />
-                <span className="ml-2 text-xl tracking-[0.12em] text-hot">KILLS</span>
-              </span>
-              <span className="mt-2 block truncate font-display text-3xl font-black uppercase">{top.player}</span>
-              <span className="mt-1 flex items-center gap-2 text-sm text-muted">
-                {top.team && <TeamMark team={top.team} />}
-                <span className="truncate">
-                  {[top.team?.name, `${top.matches} ${top.matches === 1 ? "match" : "matches"}`, top.hs_pct != null ? `${Math.round(top.hs_pct)}% HS` : null]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
-              </span>
-            </span>
+    <div className="card-rule bg-panel px-4 py-5 sm:px-5">
+      <p className="kicker">Next up · {nightName(s.date)}</p>
+      <p className="mt-2 font-display text-[34px] leading-none font-black">{s.session}</p>
+      <p className="mt-3 flex items-baseline gap-2 font-display font-black tabular-nums" aria-label={`Starts in ${left.h} hours ${left.m} minutes`}>
+        {(["h", "m", "s"] as const).map((k) => (
+          <span key={k} className={`text-[56px] leading-none ${k === "s" ? "text-muted" : ""}`}>
+            {left[k]}
+            <span className="ml-0.5 align-baseline font-sans text-[11px] font-medium text-muted uppercase">{k}</span>
+          </span>
+        ))}
+      </p>
+      <p className="mt-3 text-[13px] leading-relaxed text-muted">
+        {[`${s.playing.length} teams`, maps.length ? `${maps.length} maps · ${maps.map((m) => m.replace(/^M\d+\s*/, "")).join(", ")}` : null, site.predictions ? `Picks close ${closes} WAT` : null]
+          .filter(Boolean)
+          .join(" · ")}
+      </p>
+      <div className="mt-5 grid grid-cols-[1fr_auto] gap-2.5">
+        {site.predictions ? (
+          <Link href="/predict" className="btn btn-primary">
+            Predict {s.session}
           </Link>
         ) : (
-          <EmptyState title="No kills yet this week">The first scrim of the week puts someone here.</EmptyState>
+          <span />
         )}
-        {star && (
-          <Link href="/ratings" className="card card-hover flex items-center gap-4 p-5">
-            {star.team && <TeamMark team={star.team} size="md" />}
-            <span className="min-w-0 flex-1">
-              <span className="eyebrow block">Player of the Day</span>
-              <span className="block truncate font-display text-2xl font-black uppercase">{star.player}</span>
-              <span className="block truncate text-xs text-muted">{[star.team?.name, ratings.data?.date && shortDate(ratings.data.date)].filter(Boolean).join(" · ")}</span>
-            </span>
-            <RatingBadge rating={star.rating} band={star.band} size="lg" />
-          </Link>
-        )}
+        <a href="#lobby" className="btn btn-outline">
+          Lobby
+        </a>
       </div>
-    </section>
+    </div>
+  );
+}
+
+/** The season's top three, in a small table beside the recap. */
+function TopThree({ table, error, loading }: { table: Standings | null; error: string | null; loading: boolean }) {
+  const top = table?.rows.slice(0, 3) ?? [];
+  if (!top.length && !loading) return error ? <p className="px-4 text-bad">{error}</p> : null;
+  return (
+    <div className="bg-panel px-4 py-5 sm:px-5">
+      <div className="flex items-center justify-between">
+        <p className="kicker text-muted">Overall · Top 3</p>
+        <Link href="/standings" className="text-[13px] font-semibold text-accent hover:text-accent-hot">
+          Table &rarr;
+        </Link>
+      </div>
+      {top.length ? (
+        <ol className="mt-2">
+          {top.map((r) => (
+            <li key={r.team.id} className="flex min-h-12 items-center gap-3 border-b border-line-soft last:border-0">
+              <span className={`w-9 font-display text-[28px] leading-none font-black tabular-nums ${r.rank === 1 ? "text-accent" : ""}`}>
+                {String(r.rank).padStart(2, "0")}
+              </span>
+              <TeamMark team={r.team} lead={r.rank === 1} />
+              <Link href={`/teams/${r.team.slug}`} className="min-w-0 flex-1 truncate text-[15px] font-semibold hover:text-accent">
+                {r.team.name}
+              </Link>
+              <span className="text-[17px] font-bold tabular-nums">
+                <Count value={r.total_points} />
+              </span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <SkeletonRows count={3} className="mt-3 h-10" />
+      )}
+    </div>
+  );
+}
+
+/** This week's top fraggers as a table: rank, player, team, matches, HS% and kills. */
+function TopFraggers() {
+  const kills = useApi<KillList>(killsPath("week", null));
+  const top = kills.data?.players.filter((p) => p.kills > 0).slice(0, 6) ?? [];
+  return (
+    <div>
+      <p className="kicker mb-1">{kills.data ? killsLabel(kills.data) : "This week"}</p>
+      <SectionHeader title="Top fraggers" href="/kills" link="Kills" />
+      {!kills.data ? (
+        kills.error ? <p className="text-bad">{kills.error}</p> : <SkeletonRows count={5} className="h-12" />
+      ) : top.length === 0 ? (
+        <EmptyState title="No kills yet this week">The first scrim of the week puts someone here.</EmptyState>
+      ) : (
+        <table className="table">
+          <thead>
+            <tr>
+              <th className="w-10 text-left">#</th>
+              <th className="text-left">Player</th>
+              <th className="hidden text-right sm:table-cell">Matches</th>
+              <th className="hidden text-right sm:table-cell">HS%</th>
+              <th className="text-right">Kills</th>
+            </tr>
+          </thead>
+          <tbody>
+            {top.map((p) => (
+              <tr key={p.player_id}>
+                <td>
+                  <span className={`font-display text-2xl font-black ${p.rank === 1 ? "text-accent" : ""}`}>{p.rank}</span>
+                </td>
+                <td>
+                  <span className="flex min-w-0 items-center gap-3">
+                    <PlayerAvatar name={p.player} size="sm" />
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold">{p.player}</span>
+                      {p.team && <span className="block truncate text-xs text-muted sm:hidden">{p.team.name}</span>}
+                    </span>
+                    {p.team && <span className="tag tag-neutral hidden sm:inline-flex">{teamTag(p.team)}</span>}
+                  </span>
+                </td>
+                <td className="hidden text-right text-muted sm:table-cell">{p.matches}</td>
+                <td className="hidden text-right text-muted sm:table-cell">{p.hs_pct != null ? `${Math.round(p.hs_pct)}%` : "–"}</td>
+                <td className="text-right text-[17px] font-bold">{p.kills}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}
+
+/** The latest day's best-rated player. */
+function PlayerOfTheDay() {
+  const ratings = useApi<DayRatings>("/ratings");
+  const star = ratings.data?.players.find((p) => p.player_id === ratings.data?.star);
+  if (!star) return null;
+  return (
+    <div>
+      <p className="kicker mb-1">{ratings.data?.date ? shortDate(ratings.data.date) : "Latest day"}</p>
+      <SectionHeader title="Player of the day" href="/ratings" link="Ratings" />
+      <Link href="/ratings" className="card card-hover flex items-center gap-4 p-5">
+        <PlayerAvatar name={star.player} size="lg" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-display text-[28px] font-black">{star.player}</span>
+          <span className="block truncate text-[13px] text-muted">{star.team?.name ?? "No team"}</span>
+        </span>
+        <RatingBadge rating={star.rating} band={star.band} size="lg" />
+      </Link>
+    </div>
   );
 }
 
@@ -325,7 +390,7 @@ function WeekAwards() {
   return (
     <section>
       <SectionHeader title="Awards of the week" href="/awards" link="All awards" />
-      <p className="-mt-2 mb-4 text-sm text-muted">{periodLabel(awards.data)}</p>
+      <p className="-mt-3 mb-5 text-sm text-muted">{periodLabel(awards.data)}</p>
       <div className="stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {awards.data.awards.map((a) => (
           <TrophyCard key={a.key} award={a} />
