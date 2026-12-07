@@ -43,7 +43,7 @@ export default function TournamentView({ slug }: { slug: string }) {
   const left = Math.max(d.planned_matches - d.matches, 0);
   return (
     <>
-      <section className="mx-auto max-w-6xl px-4 pt-8">
+      <section className="mx-auto max-w-7xl px-4 pt-8">
         <p className="eyebrow">Tournament{d.starts_on ? ` · ${dateSpan(d.starts_on, d.ends_on)}` : ""}</p>
         <h1 className="mt-1 font-display text-5xl leading-[0.95] font-black uppercase sm:text-6xl">
           <span className="text-lion-gradient">{d.name}</span>
@@ -95,7 +95,7 @@ export default function TournamentView({ slug }: { slug: string }) {
           ]}
         />
       </section>
-      <section className="mx-auto max-w-6xl px-4 py-6">
+      <section className="mx-auto max-w-7xl px-4 py-6">
         {tab === "table" && <Table season={d.season} stages={d.stages} />}
         {tab === "teams" && <Teams t={d} />}
         {tab === "prizes" && <Prizes prizes={d.prizes} confirmed={!!d.confirmed_at} />}

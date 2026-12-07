@@ -47,7 +47,7 @@ export default function TeamCoach() {
   const matchHref = (id: number) => `/team/matches/${id}/rotations`;
   return (
     <section
-      className={`mx-auto px-4 py-10 ${tab === "rotate" ? "max-w-6xl" : tab === "players" ? "max-w-5xl" : "max-w-3xl"}`}
+      className={`mx-auto px-4 py-10 ${tab === "rotate" ? "max-w-7xl" : tab === "players" ? "max-w-5xl" : "max-w-3xl"}`}
     >
       <p className="text-sm font-semibold tracking-[0.2em] text-accent uppercase">
         Coach

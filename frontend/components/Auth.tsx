@@ -106,9 +106,9 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   }, [open, status, publicSite, path, router]);
 
   if (open || status === "in") return <>{children}</>;
-  if (status === "error") return <p className="mx-auto max-w-6xl px-4 py-10 text-bad">Couldn&apos;t reach the server. Try again.</p>;
+  if (status === "error") return <p className="mx-auto max-w-7xl px-4 py-10 text-bad">Couldn&apos;t reach the server. Try again.</p>;
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
+    <div className="mx-auto max-w-7xl px-4 py-10">
       <SkeletonRows count={6} />
     </div>
   );

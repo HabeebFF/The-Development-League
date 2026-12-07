@@ -6,6 +6,8 @@ export type NavLink = {
   /** One short line saying what the page is for. */
   blurb: string;
   icon: string;
+  /** A shorter name for the phone's tab row ("PP"). */
+  short?: string;
   /** Only shown when the server has this switch on. */
   flag?: "predictions";
 };
@@ -67,7 +69,7 @@ export const SECTIONS: Section[] = [
       { href: "/results", label: "Results", blurb: "Every match day, map by map, with replays", icon: ICON.results },
       { href: "/teams", label: "Teams", blurb: "Every team, its players and its rotations", icon: ICON.teams },
       { href: "/tournaments", label: "Cups", blurb: "Tournaments and finals, with prizes", icon: ICON.awards },
-      { href: "/protection-points", label: "Protection Points", blurb: "Points teams win or lose from scrim tasks", icon: ICON.pp },
+      { href: "/protection-points", label: "Protection Points", short: "PP", blurb: "Points teams win or lose from scrim tasks", icon: ICON.pp },
     ],
   },
   {
@@ -136,6 +138,12 @@ export function meLinks(me: { staff_role: string | null; memberships: unknown[];
 /** True when ``path`` is ``href`` or a page under it. */
 export function isActive(path: string, href: string): boolean {
   return href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`);
+}
+
+/** Where the site search box sends people: the ratings table, which lists players and teams. */
+export function searchHref(q: string): string {
+  const t = q.trim();
+  return t ? `/ratings?q=${encodeURIComponent(t)}` : "/ratings";
 }
 
 /** The league's social accounts, shown in the footer. Add one here and its icon appears. */

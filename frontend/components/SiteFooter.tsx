@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { SECTIONS, SOCIALS } from "@/lib/nav";
 
-import TdlLogo from "./ui/TdlLogo";
+import { TdlMark } from "./ui/TdlLogo";
 
 const SOCIAL_ICON: Record<(typeof SOCIALS)[number]["label"], string> = {
   Instagram:
@@ -18,16 +18,18 @@ const SOCIAL_ICON: Record<(typeof SOCIALS)[number]["label"], string> = {
 };
 
 
-/** The foot of every page: lion mark, the site's links, the league's socials and the copyright line. */
+/** The foot of every page: the mark, one line on what TDL is, the three sections' links, socials and the small print. */
 export default function SiteFooter() {
   return (
-    <footer className="relative mt-12 border-t border-line bg-gradient-to-b from-panel to-bg">
-      <div className="mx-auto grid max-w-6xl grid-cols-2 gap-6 px-4 pt-9 pb-11 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+    <footer className="mt-16 border-t border-line">
+      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-8 px-4 pt-12 pb-12 md:grid-cols-[1.6fr_auto_auto_auto_1fr] md:gap-x-12">
         <div className="col-span-2 md:col-span-1">
-          <Link href="/" className="inline-flex min-h-11 items-center gap-2.5" aria-label="The Development League, home">
-            <TdlLogo size="lg" tagline />
+          <Link href="/" className="inline-flex min-h-11 items-center" aria-label="The Development League, home">
+            <TdlMark className="h-6 w-auto" />
           </Link>
-          <p className="mt-2 max-w-xs text-sm text-muted">The home of The Development League. Free Fire esports: every scrim, every stat.</p>
+          <p className="mt-3 max-w-sm text-[13px] leading-relaxed text-muted">
+            The Development League. Free Fire esports across Sub-Saharan Africa. Predictions use DC, a virtual coin with no cash value.
+          </p>
           {SOCIALS.length > 0 && (
             <ul className="mt-4 flex gap-2">
               {SOCIALS.map((s) => (
@@ -37,8 +39,7 @@ export default function SiteFooter() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={s.label}
-                    className="flex h-11 w-11 items-center justify-center bg-panel-2 text-text transition-colors hover:bg-accent hover:text-accent-ink"
-                    style={{ clipPath: "polygon(20% 0, 100% 0, 80% 100%, 0 100%)" }}
+                    className="flex h-11 w-11 items-center justify-center border border-line text-text transition-colors hover:border-accent hover:text-accent"
                   >
                     <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="currentColor" aria-hidden>
                       <path d={SOCIAL_ICON[s.label]} />
@@ -53,12 +54,14 @@ export default function SiteFooter() {
         {SECTIONS.map((s) => (
           <FooterLinks key={s.key} title={s.label} links={s.links.filter((l) => !l.playersOnly)} />
         ))}
-        <p className="col-span-2 flex flex-wrap gap-x-4 gap-y-1 border-t border-line pt-4 text-xs text-muted md:col-span-4">
-          <span>&copy; The Development League</span>
-          <Link href="/privacy" className="hover:text-accent-hot">
+        <p className="kicker col-span-2 flex gap-2 text-muted md:col-span-1 md:justify-end">
+          <span>&copy; {new Date().getFullYear()} TDL</span>
+          <span aria-hidden>·</span>
+          <Link href="/privacy" className="hover:text-accent">
             Privacy
           </Link>
-          <Link href="/staff" className="hover:text-accent-hot">
+          <span aria-hidden>·</span>
+          <Link href="/staff" className="hover:text-accent">
             Staff
           </Link>
         </p>
@@ -70,11 +73,11 @@ export default function SiteFooter() {
 function FooterLinks({ title, links }: { title: string; links: { href: string; label: string }[] }) {
   return (
     <nav aria-label={title}>
-      <h2 className="mb-2 font-display text-sm font-extrabold tracking-[0.18em] text-muted uppercase">{title}</h2>
+      <h2 className="kicker mb-2 text-muted">{title}</h2>
       <ul>
         {links.map((l) => (
           <li key={l.href}>
-            <Link href={l.href} className="inline-flex min-h-9 items-center text-sm text-text/85 transition-colors hover:text-accent-hot">
+            <Link href={l.href} className="inline-flex min-h-8 items-center text-sm text-text transition-colors hover:text-accent">
               {l.label}
             </Link>
           </li>

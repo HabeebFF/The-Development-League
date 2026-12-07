@@ -21,7 +21,7 @@ export default function MatchDayView({ id }: { id: number }) {
   const ratings = useApi<DayRatings>(ratingsPath(null, id));
   if (!day.data)
     return (
-      <div className="mx-auto max-w-6xl px-4 py-8">
+      <div className="mx-auto max-w-7xl px-4 py-8">
         {day.error ? <Loading error={day.error} /> : <Skeleton className="mb-8 h-24" />}
         {!day.error && <Loading count={8} />}
       </div>
@@ -32,7 +32,7 @@ export default function MatchDayView({ id }: { id: number }) {
       <PageHeader eyebrow="Match day results" title={dayName(d)}>
         {[d.stage, d.group, shortDate(d.date)].filter(Boolean).join(" · ")}
       </PageHeader>
-      <div className="mx-auto max-w-6xl px-4 py-8">
+      <div className="mx-auto max-w-7xl px-4 py-8">
         <Link href="/results" className="text-xs font-bold tracking-widest text-muted uppercase hover:text-accent">
           &larr; All results
         </Link>

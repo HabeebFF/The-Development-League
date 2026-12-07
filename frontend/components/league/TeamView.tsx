@@ -146,7 +146,7 @@ export default function TeamView({ slug }: { slug: string }) {
 
   if (!team.data)
     return (
-      <div className="mx-auto max-w-6xl px-4 py-8">
+      <div className="mx-auto max-w-7xl px-4 py-8">
         {team.error ? <Loading error={team.error} /> : <Skeleton className="h-48" />}
       </div>
     );
@@ -168,7 +168,7 @@ export default function TeamView({ slug }: { slug: string }) {
         <div className="hex-grid pointer-events-none absolute inset-0 opacity-50" />
         <div className="pointer-events-none absolute -right-16 top-0 h-full w-1/2 -skew-x-[20deg] bg-[repeating-linear-gradient(90deg,rgb(255_255_255/0.04)_0_2px,transparent_2px_16px)]" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1" style={{ background: colour, boxShadow: `0 0 24px ${colour}` }} />
-        <div className="relative mx-auto max-w-6xl px-4 py-8 sm:py-12">
+        <div className="relative mx-auto max-w-7xl px-4 py-8 sm:py-12">
           <Link href="/teams" className="text-xs font-bold tracking-widest text-white/70 uppercase hover:text-white">
             &larr; Teams
           </Link>
@@ -197,7 +197,7 @@ export default function TeamView({ slug }: { slug: string }) {
         </div>
       </section>
 
-      <div className="mx-auto max-w-6xl space-y-10 px-4 py-8">
+      <div className="mx-auto max-w-7xl space-y-10 px-4 py-8">
         {season && (
           <section>
             <h2 className="section-title">{season.name}</h2>

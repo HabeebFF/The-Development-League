@@ -12,7 +12,7 @@ export default function PredictPage() {
       <PageHeader eyebrow="Development Coins" title="Predictions">
         Pick who gets Booyah, who finishes higher and more, with free DC.
       </PageHeader>
-      <section className="mx-auto max-w-6xl px-4 py-8">
+      <section className="mx-auto max-w-7xl px-4 py-8">
         <PredictHome />
         <div className="mt-10">
           <ScrimLobby />

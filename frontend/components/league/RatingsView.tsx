@@ -12,10 +12,19 @@ import SearchBox from "./SearchBox";
 import RatingTable, { StarPlayer } from "./RatingTable";
 
 /** One day's player ratings (both sessions, or one), with arrows to other days. */
-export default function RatingsView({ date = null, session = null }: { date?: string | null; session?: number | null }) {
+export default function RatingsView({
+  date = null,
+  session = null,
+  query: initialQuery = "",
+}: {
+  date?: string | null;
+  session?: number | null;
+  /** From the site search box (?q=). */
+  query?: string;
+}) {
   const [day, setDay] = useState<string | null>(date);
   const [sess, setSess] = useState<number | null>(session);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const data = useApi<DayRatings>(ratingsPath(day, sess));
   const r = data.data;
 

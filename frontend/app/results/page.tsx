@@ -9,7 +9,7 @@ export default function ResultsPage() {
   return (
     <>
       <PageHeader eyebrow="Every match day" title="Results" />
-      <section className="mx-auto max-w-6xl px-4 py-8">
+      <section className="mx-auto max-w-7xl px-4 py-8">
         <ResultsView />
       </section>
     </>

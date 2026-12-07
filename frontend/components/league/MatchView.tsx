@@ -28,7 +28,7 @@ export default function MatchView({ id }: { id: number }) {
   const me = useAuth().me;
   if (!match.data)
     return (
-      <div className="mx-auto max-w-6xl px-4 py-8">
+      <div className="mx-auto max-w-7xl px-4 py-8">
         <Loading error={match.error} count={10} />
       </div>
     );
@@ -64,7 +64,7 @@ export default function MatchView({ id }: { id: number }) {
           </Link>
         </div>
       </PageHeader>
-      <div className="mx-auto max-w-6xl px-4 py-8">
+      <div className="mx-auto max-w-7xl px-4 py-8">
         <Link href={`/results/${m.match_day}`} className="text-xs font-bold tracking-widest text-muted uppercase hover:text-accent">
           &larr; Match day
         </Link>

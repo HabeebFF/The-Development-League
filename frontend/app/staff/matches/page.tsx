@@ -17,7 +17,7 @@ export default function StaffMatches() {
   }, [page]);
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-10">
+    <section className="mx-auto max-w-7xl px-4 py-10">
       <h1 className="font-display text-5xl leading-none font-extrabold uppercase">Plot rotations</h1>
       <p className="mt-2 text-sm text-muted">Published matches and how many team rotations are confirmed.</p>
       {error && <p className="mt-6 text-bad">{error}</p>}
