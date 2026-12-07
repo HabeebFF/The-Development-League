@@ -1,139 +1,222 @@
 "use client";
 
-import DcBadge from "@/components/dc/DcBadge";
-import { useLivePerks } from "@/lib/dcBoard";
 import Link from "next/link";
 
-import { BooyahBadge } from "@/components/ui/MatchCard";
+import DcBadge from "@/components/dc/DcBadge";
 import type { Paged } from "@/lib/api";
-import { BLANK_PHOTO, TIER_COLORS } from "@/lib/cards";
+import { BLANK_PHOTO } from "@/lib/cards";
+import { useLivePerks } from "@/lib/dcBoard";
 import {
   currentSeason,
+  formBarHeight,
   mapName,
   ordinal,
-  plural,
   rows,
   shortDate,
-  type MatchDetail,
-  type MatchListItem,
   type RosterPlayer,
   type Season,
   type Standings,
   type TeamDetail,
+  type TeamSummary,
 } from "@/lib/league";
+import { signed, type PPTable } from "@/lib/pp";
 import { useApi } from "@/lib/useApi";
 
 import Loading, { Skeleton } from "./Loading";
-import { Form } from "./StandingsTable";
+import RatingBadge from "./RatingBadge";
 import { TeamMark } from "./TeamBadge";
 import TeamTrophies from "./TeamTrophies";
 
-const RECENT = 5;
-
-function Stat({ label, value, hot = false }: { label: string; value: string | number; hot?: boolean }) {
+function Tile({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="card border-t-2 border-lion/60 px-4 py-3">
-      <p className="text-[10px] font-bold tracking-widest text-muted uppercase">{label}</p>
-      <p className={`num text-4xl leading-tight ${hot ? "text-accent-hot" : "text-text"}`}>{value}</p>
+    <div className="bg-bg/60 px-3 py-3 sm:px-4 sm:py-4">
+      <p className="font-display text-[34px] leading-none font-black tabular-nums sm:text-5xl">{value}</p>
+      <p className="mt-1.5 font-mono text-[10px] tracking-[0.14em] text-muted uppercase">{label}</p>
     </div>
   );
 }
 
-/** One recent match, with this team's own placement, kills and points. */
-function RecentMatch({ match, teamId }: { match: MatchListItem; teamId: number }) {
-  const detail = useApi<MatchDetail>(`/matches/${match.id}`);
-  const own = detail.data?.results.find((r) => r.team.id === teamId);
+const TH = "py-3 font-mono text-[11px] font-medium tracking-[0.14em] text-muted uppercase";
+
+/** Placements in the last 12 maps as bars (desktop) or numbered squares (phone); a Booyah is gold. */
+function RecentForm({ recent }: { recent: TeamSummary["recent"] }) {
   return (
-    <li>
-      <Link href={`/matches/${match.id}`} className="flex min-h-11 items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-white/[0.03]">
-        <span className={`w-16 shrink-0 font-display text-xl font-black uppercase ${own?.booyah ? "text-accent-hot" : "text-muted"}`}>
-          {own ? (own.booyah ? <BooyahBadge /> : ordinal(own.placement)) : "..."}
-        </span>
-        <span className="min-w-0 flex-1 truncate">
-          Match {match.number} · {mapName(match.map)}
-          <span className="block text-xs text-muted">{shortDate(match.started_at)}</span>
-        </span>
-        {own && (
-          <span className="text-right text-xs text-muted">
-            {plural(own.kills, "kill")}
-            <span className="num block text-xl text-accent-hot">{own.total_points} pts</span>
-          </span>
-        )}
-      </Link>
-    </li>
+    <section>
+      <div className="hidden items-end justify-between sm:flex">
+        <h2 className="section-title">Recent form</h2>
+        <p className="font-mono text-[11px] tracking-[0.14em] text-muted uppercase">Placement · last {recent.length} maps</p>
+      </div>
+      <p className="kicker text-muted! sm:hidden">Recent form · last {recent.length} maps</p>
+
+      <ol className="mt-6 hidden h-44 items-end gap-1.5 sm:flex">
+        {recent.map((r, i) => (
+          <li key={r.match} className="flex h-full max-w-16 flex-1 flex-col items-center justify-end">
+            <Link href={`/matches/${r.match}`} className="flex h-full w-full flex-col justify-end" title={`${mapName(r.map)}: ${ordinal(r.placement)}, ${r.kills} kills`}>
+              <span className="mb-1.5 text-center font-mono text-[11px] text-text-2">{r.placement}</span>
+              <span className={`block w-full transition-opacity hover:opacity-80 ${r.placement === 1 ? "bg-accent" : "bg-panel-3"}`} style={{ height: `${formBarHeight(r.placement)}%` }} />
+            </Link>
+            <span className="mt-2 font-mono text-[10px] text-dim">M{i + 1}</span>
+          </li>
+        ))}
+      </ol>
+
+      <ol className="mt-3 grid grid-cols-10 gap-1 sm:hidden">
+        {recent.slice(-10).map((r) => (
+          <li key={r.match}>
+            <Link
+              href={`/matches/${r.match}`}
+              className={`flex aspect-square items-center justify-center text-sm font-bold tabular-nums ${
+                r.placement === 1 ? "bg-accent text-accent-ink" : r.placement <= 3 ? "bg-panel-2 text-text" : "bg-panel text-dim"
+              }`}
+              title={`${mapName(r.map)}: ${ordinal(r.placement)}`}
+            >
+              {r.placement}
+            </Link>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-1.5 flex justify-between text-xs text-muted sm:hidden">
+        <span>Older</span>
+        <span>Latest</span>
+      </p>
+    </section>
   );
 }
 
-function RosterStat({ label, value }: { label: string; value: string | number }) {
+function ByMap({ maps }: { maps: TeamSummary["by_map"] }) {
   return (
-    <span className="min-w-0">
-      <span className="block font-display text-xl leading-none text-white">{value}</span>
-      <span className="block text-[9px] font-bold tracking-widest text-muted uppercase">{label}</span>
-    </span>
+    <section>
+      <h2 className="section-title">By map</h2>
+      <table className="mt-4 w-full text-[15px]">
+        <thead>
+          <tr className="border-b border-line text-left">
+            <th className={`${TH} pl-2.5`}>Map</th>
+            <th className={`${TH} hidden text-right sm:table-cell`}>Played</th>
+            <th className={`${TH} text-right`}>Avg place</th>
+            <th className={`${TH} text-right`}>Booyah</th>
+            <th className={`${TH} pr-2.5 text-right`}>K/M</th>
+          </tr>
+        </thead>
+        <tbody>
+          {maps.map((m) => (
+            <tr key={m.map} className="border-b border-line">
+              <td className="py-4 pl-2.5 font-semibold">{m.name}</td>
+              <td className="hidden py-4 text-right text-text-2 tabular-nums sm:table-cell">{m.played}</td>
+              <td className="py-4 text-right text-text-2 tabular-nums">{m.avg_placement.toFixed(1)}</td>
+              <td className="py-4 text-right text-text-2 tabular-nums">{m.booyahs}</td>
+              <td className="py-4 pr-2.5 text-right text-text-2 tabular-nums">{m.kills_per_match.toFixed(1)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
   );
 }
 
-/** One current player: photo, card rating, role and their numbers for the team this season. */
-function RosterCard({ r, colour }: { r: RosterPlayer; colour: string }) {
+function roleText(r: RosterPlayer): string {
+  return [...new Set([r.role, r.card?.role_label].filter(Boolean).map((x) => x!.toUpperCase()))].join(" · ");
+}
+
+const kpm = (r: RosterPlayer) => (r.matches ? (r.kills / r.matches).toFixed(1) : "–");
+
+/** One current player: photo, rating, role and their numbers for the team this season. */
+function RosterCard({ r }: { r: RosterPlayer }) {
   const name = r.player.display_name || r.player.game_uid;
-  const [top, bottom, ink] = r.card ? TIER_COLORS[r.card.tier] : [colour, "#181b26", "#fff"];
+  const role = roleText(r);
   const body = (
     <>
-      <span className="pointer-events-none absolute inset-x-0 top-0 h-1" style={{ background: colour }} />
-      <span className="flex items-start gap-3">
-        <span className="relative h-16 w-16 shrink-0 overflow-hidden" style={{ background: `linear-gradient(135deg, ${colour}, #181b26)`, clipPath: "polygon(0 0, 100% 0, 100% 78%, 78% 100%, 0 100%)" }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={r.photo || BLANK_PHOTO} alt="" className="h-full w-full object-cover object-top" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="flex min-w-0 items-center">
-            <span className="block truncate font-display text-xl leading-tight uppercase">{name}</span>
-            <DcBadge playerId={r.player.id} king={false} />
+      <span className="hatch relative block aspect-[243/220] overflow-hidden">
+        {r.photo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={r.photo} alt="" className="h-full w-full object-cover object-top" />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={BLANK_PHOTO} alt="" className="h-full w-full object-cover object-top opacity-30" />
+        )}
+        {r.avg_rating != null && (
+          <span className="absolute top-3 left-3">
+            <RatingBadge rating={r.avg_rating} />
           </span>
-          <span className="block truncate text-[11px] font-semibold tracking-widest text-muted uppercase">
-            {[...new Set([r.role, r.card?.role_label].filter(Boolean).map((x) => x!.toUpperCase()))].join(" · ") || "Player"}
-            {!r.on_roster && <span className="ml-1.5 normal-case tracking-normal text-muted/80">(from the logs)</span>}
-          </span>
-          <span className="mt-1 block truncate text-xs text-muted">
-            {r.main_weapon ? (
-              <>
-                Main weapon <span className="font-semibold text-white">{r.main_weapon.name}</span>
-              </>
-            ) : (
-              "No named weapon yet"
-            )}
-          </span>
-        </span>
+        )}
         {r.card && (
-          <span className="flex h-12 w-11 shrink-0 flex-col items-center justify-center font-display leading-none" style={{ background: `linear-gradient(160deg, ${top}, ${bottom})`, color: ink, clipPath: "polygon(0 0, 100% 0, 100% 80%, 50% 100%, 0 80%)" }} title={`Card rating ${r.card.overall}`}>
-            <span className="text-2xl">{r.card.overall}</span>
-            <span className="text-[8px] font-bold tracking-widest uppercase">OVR</span>
+          <span className="absolute top-3 right-3 bg-bg/80 px-1.5 py-1 font-mono text-[11px] text-text-2" title={`Card rating ${r.card.overall}`}>
+            {r.card.overall} OVR
           </span>
         )}
       </span>
-      <span className="mt-3 grid grid-cols-5 gap-1 border-t border-line pt-3 text-center">
-        <RosterStat label="Played" value={r.matches} />
-        <RosterStat label="Kills" value={r.kills} />
-        <RosterStat label="HS%" value={r.hs_pct == null ? "–" : `${r.hs_pct}%`} />
-        <RosterStat label="Rating" value={r.avg_rating == null ? "–" : r.avg_rating.toFixed(1)} />
-        <RosterStat label="Damage" value={r.damage == null ? "–" : r.damage >= 10000 ? `${Math.round(r.damage / 1000)}k` : r.damage.toLocaleString()} />
+      <span className="block p-3.5">
+        <span className="flex items-center gap-2">
+          <span className="min-w-0 flex-1 truncate font-display text-2xl leading-none font-extrabold uppercase">{name}</span>
+          <DcBadge playerId={r.player.id} king={false} />
+          {role && <span className={`tag ${/IGL/.test(role) ? "tag-gold" : "tag-outline"} shrink-0`}>{role}</span>}
+        </span>
+        <span className="mt-2 flex gap-4 text-sm text-muted">
+          <span>
+            <b className="font-bold text-text tabular-nums">{r.kills}</b> K
+          </span>
+          <span>
+            <b className="font-bold text-text tabular-nums">{kpm(r)}</b> K/M
+          </span>
+          <span>
+            <b className="font-bold text-text tabular-nums">{r.hs_pct == null ? "–" : `${r.hs_pct}%`}</b> HS
+          </span>
+        </span>
+        <span className="mt-1.5 block truncate text-xs text-muted">
+          {r.main_weapon ? <>Main weapon {r.main_weapon.name}</> : `${r.matches} played`}
+          {!r.on_roster && " · from the logs"}
+        </span>
       </span>
     </>
   );
   return (
     <li>
       {r.card ? (
-        <Link href={`/cards/${r.player.id}`} className="card card-hover block overflow-hidden p-4">
+        <Link href={`/cards/${r.player.id}`} className="card card-hover block h-full overflow-hidden">
           {body}
         </Link>
       ) : (
-        <div className="card overflow-hidden p-4">{body}</div>
+        <div className="card h-full overflow-hidden">{body}</div>
       )}
     </li>
   );
 }
 
-/** A team's page: roster, this season's record and recent matches. */
+/** The phone roster: one line per player with the rating on the right. */
+function RosterRow({ r }: { r: RosterPlayer }) {
+  const name = r.player.display_name || r.player.game_uid;
+  const role = roleText(r);
+  const inner = (
+    <>
+      <span className="hatch h-12 w-12 shrink-0 overflow-hidden">
+        {r.photo && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={r.photo} alt="" className="h-full w-full object-cover object-top" />
+        )}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold">{name}</span>
+        <span className="block truncate text-[13px] text-muted">
+          {role ? role.charAt(0) + role.slice(1).toLowerCase() : "Player"} · {r.kills} kills · HS {r.hs_pct == null ? "–" : `${r.hs_pct}%`}
+        </span>
+      </span>
+      {/IGL/.test(role) && <span className="tag tag-gold">IGL</span>}
+      {r.avg_rating != null && <RatingBadge rating={r.avg_rating} />}
+    </>
+  );
+  return (
+    <li className="border-b border-line">
+      {r.card ? (
+        <Link href={`/cards/${r.player.id}`} className="flex min-h-16 items-center gap-3 py-2">
+          {inner}
+        </Link>
+      ) : (
+        <div className="flex min-h-16 items-center gap-3 py-2">{inner}</div>
+      )}
+    </li>
+  );
+}
+
+/** A team's page: header with this season's numbers, recent form, map record, roster and matches. */
 export default function TeamView({ slug }: { slug: string }) {
   const enc = encodeURIComponent(slug);
   const live = useLivePerks();
@@ -142,7 +225,8 @@ export default function TeamView({ slug }: { slug: string }) {
   const season = seasons.data ? currentSeason(rows(seasons.data)) : null;
   const sEnc = season ? encodeURIComponent(season.slug) : null;
   const table = useApi<Standings>(sEnc && `/seasons/${sEnc}/standings`);
-  const matches = useApi<Paged<MatchListItem>>(sEnc && `/matches?season=${sEnc}&team=${enc}&page_size=${RECENT}`);
+  const summary = useApi<TeamSummary>(sEnc && `/teams/${enc}/summary?season=${sEnc}`);
+  const ppTable = useApi<PPTable>("/pp");
 
   if (!team.data)
     return (
@@ -152,99 +236,133 @@ export default function TeamView({ slug }: { slug: string }) {
     );
   const t = team.data;
   const record = table.data?.rows.find((r) => r.team.id === t.id);
-  const recent = matches.data ? rows(matches.data) : [];
+  const pp = ppTable.data?.rows.find((r) => r.team.id === t.id)?.pp;
+  const recent = summary.data?.recent ?? [];
+  const latest = recent.at(-1);
   const socials = Object.entries(t.socials ?? {}).filter(([, url]) => /^https?:\/\//.test(url));
-  const colour = t.primary_color || "#f5a524";
   const banner = live?.banners[String(t.id)];
+  const anchors = [
+    ["Overview", "#overview"],
+    ["Roster", "#roster"],
+    ["Matches", "#matches"],
+    ...(latest ? [["Rotations", `/matches/${latest.match}/rotations`]] : []),
+    ["Cards", "/cards"],
+  ];
 
   return (
     <>
-      <section className="relative overflow-hidden border-b border-line">
+      <section className="relative overflow-hidden border-b-2 border-accent bg-panel" id="overview">
         {banner && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={banner} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-60" />
+          <img src={banner} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25" />
         )}
-        <div className="pointer-events-none absolute inset-0" style={{ background: `linear-gradient(115deg, ${colour}66, ${colour}1a 45%, transparent 75%)` }} />
-        <div className="hex-grid pointer-events-none absolute inset-0 opacity-50" />
-        <div className="pointer-events-none absolute -right-16 top-0 h-full w-1/2 -skew-x-[20deg] bg-[repeating-linear-gradient(90deg,rgb(255_255_255/0.04)_0_2px,transparent_2px_16px)]" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1" style={{ background: colour, boxShadow: `0 0 24px ${colour}` }} />
-        <div className="relative mx-auto max-w-7xl px-4 py-8 sm:py-12">
-          <Link href="/teams" className="text-xs font-bold tracking-widest text-white/70 uppercase hover:text-white">
-            &larr; Teams
-          </Link>
-          <div className="mt-4 flex items-center gap-4 sm:gap-6">
-            <TeamMark team={t} size="xl" />
+        <div className="relative mx-auto max-w-7xl px-4 pt-6 sm:pt-12">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_520px] lg:items-end">
             <div className="min-w-0">
-              {t.tag && <p className="eyebrow text-white/80">{t.tag}</p>}
-              <h1 className="font-display text-4xl leading-none font-black break-words uppercase sm:text-7xl">{t.name}</h1>
-              {record?.form.length ? (
-                <div className="mt-3 flex items-center gap-2">
-                  <span className="text-[10px] font-bold tracking-widest text-white/70 uppercase">Form</span>
-                  <Form placements={record.form} className="" />
+              <div className="flex items-center gap-4">
+                <TeamMark team={t} size="xl" lead />
+                <div className="min-w-0">
+                  <p className="kicker">
+                    {record ? `#${record.rank} overall` : "Team"}
+                    {season ? ` · ${season.name}` : ""}
+                  </p>
+                  {(t.tag || socials.length > 0) && (
+                    <p className="mt-1 flex flex-wrap gap-x-3 font-mono text-[11px] tracking-[0.14em] text-muted uppercase">
+                      {t.tag && <span>{t.tag}</span>}
+                      {socials.map(([name, url]) => (
+                        <a key={name} href={url} target="_blank" rel="noreferrer" className="hover:text-accent">
+                          {name}
+                        </a>
+                      ))}
+                    </p>
+                  )}
                 </div>
-              ) : null}
-              {socials.length > 0 && (
-                <p className="mt-3 flex flex-wrap gap-2">
-                  {socials.map(([name, url]) => (
-                    <a key={name} href={url} target="_blank" rel="noreferrer" className="chip capitalize hover:border-accent hover:text-accent">
-                      {name}
-                    </a>
-                  ))}
-                </p>
+              </div>
+              <h1 className="mt-4 font-display text-[64px] leading-[0.86] font-black break-words uppercase sm:text-[120px] lg:text-[144px]">{t.name}</h1>
+            </div>
+            <div>
+              {record ? (
+                <div className="grid grid-cols-4 gap-px">
+                  <Tile label="Points" value={record.total_points} />
+                  <Tile label="Booyah" value={record.booyahs} />
+                  <Tile label="Kills" value={record.kills} />
+                  <Tile label="PP" value={pp === undefined ? "–" : signed(pp)} />
+                </div>
+              ) : table.loading ? (
+                <Skeleton className="h-24" />
+              ) : (
+                <p className="text-sm text-muted">No matches this season yet.</p>
               )}
+              <div className="mt-4 hidden items-center gap-4 sm:flex">
+                <Link href="/account" className="btn btn-outline">
+                  Request to join
+                </Link>
+                {latest && (
+                  <Link href={`/matches/${latest.match}/rotations`} className="text-[15px] font-semibold text-accent hover:underline">
+                    Rotations
+                  </Link>
+                )}
+              </div>
             </div>
           </div>
+          <nav className="mt-6 -mb-0.5 flex gap-6 overflow-x-auto sm:mt-10 sm:gap-8" aria-label={`${t.name} sections`}>
+            {anchors.map(([label, href], i) => (
+              <Link key={label} href={href} className={`tab shrink-0 ${i === 0 ? "border-accent! text-text!" : ""}`}>
+                {label}
+              </Link>
+            ))}
+          </nav>
         </div>
       </section>
 
-      <div className="mx-auto max-w-7xl space-y-10 px-4 py-8">
-        {season && (
-          <section>
-            <h2 className="section-title">{season.name}</h2>
-            {record ? (
-              <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
-                <Stat label="Rank" value={ordinal(record.rank)} />
-                <Stat label="Points" value={record.total_points} />
-                <Stat label="Booyahs" value={record.booyahs} hot={record.booyahs > 0} />
-                <Stat label="Kills" value={record.kills} />
-                <Stat label="Matches" value={record.matches_played} />
+      <div className="mx-auto max-w-7xl space-y-12 px-4 py-8 sm:py-12">
+        {summary.data && (recent.length > 0 || summary.data.by_map.length > 0) ? (
+          <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_520px]">
+            {recent.length > 0 && <RecentForm recent={recent} />}
+            {summary.data.by_map.length > 0 && (
+              <div className="order-last lg:order-none">
+                <ByMap maps={summary.data.by_map} />
               </div>
-            ) : table.loading ? (
-              <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
-                {Array.from({ length: 5 }, (_, i) => (
-                  <Skeleton key={i} className="h-20" />
-                ))}
-              </div>
-            ) : (
-              <p className="mt-2 text-sm text-muted">No matches this season yet.</p>
             )}
-          </section>
-        )}
+          </div>
+        ) : summary.loading ? (
+          <Skeleton className="h-56" />
+        ) : null}
 
-        <section>
-          <h2 className="section-title">Roster</h2>
+        <section id="roster" className="scroll-mt-24">
+          <div className="flex items-end justify-between">
+            <h2 className="section-title">Roster</h2>
+            <Link href="/ratings" className="text-[15px] font-semibold text-accent hover:underline">
+              <span className="hidden sm:inline">Player stats ›</span>
+              <span className="sm:hidden">{t.roster.length} players ›</span>
+            </Link>
+          </div>
           {t.roster.length ? (
             <>
-              <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="mt-5 hidden gap-4 sm:grid sm:grid-cols-3 lg:grid-cols-5">
                 {t.roster.map((r) => (
-                  <RosterCard key={r.player.id} r={r} colour={colour} />
+                  <RosterCard key={r.player.id} r={r} />
                 ))}
               </ul>
-              <p className="mt-2 text-xs text-muted">
-                Numbers are for {t.name} this season. HS% is headshot knocks out of knocks; the main weapon is the one with
-                the most kills and knocks.
+              <ul className="mt-3 border-t border-line sm:hidden">
+                {t.roster.map((r) => (
+                  <RosterRow key={r.player.id} r={r} />
+                ))}
+              </ul>
+              <p className="mt-3 text-xs text-muted">
+                Numbers are for {t.name} this season. K/M is kills per match; HS is headshot knocks out of knocks.
                 {t.roster.some((r) => !r.on_roster) && " Players marked “from the logs” were seen playing for the team but staff haven’t added them to the roster yet."}
               </p>
             </>
           ) : (
-            <p className="mt-2 text-sm text-muted">No roster yet.</p>
+            <p className="mt-3 text-sm text-muted">No roster yet.</p>
           )}
           {t.former.length > 0 && (
             <div className="mt-6">
-              <h3 className="text-[11px] font-bold tracking-widest text-muted uppercase">Former players</h3>
+              <h3 className="font-mono text-[11px] tracking-[0.14em] text-muted uppercase">Former players</h3>
               <ul className="mt-2 flex flex-wrap gap-2">
                 {t.former.map((f) => (
-                  <li key={f.player.id} className="chip">
+                  <li key={f.player.id} className="tag tag-neutral normal-case">
                     {f.player.display_name || f.player.game_uid}
                     <span className="ml-1.5 text-muted">
                       {f.matches} match{f.matches === 1 ? "" : "es"}
@@ -259,22 +377,36 @@ export default function TeamView({ slug }: { slug: string }) {
 
         <TeamTrophies slug={t.slug} />
 
-        <section>
-          <h2 className="section-title">Recent matches</h2>
+        <section id="matches" className="scroll-mt-24">
+          <h2 className="section-title">Matches</h2>
           {recent.length ? (
-            <ul className="card mt-4 divide-y divide-line">
-              {recent.map((m) => (
-                <RecentMatch key={m.id} match={m} teamId={t.id} />
+            <ul className="mt-4 border-t border-line">
+              {[...recent].reverse().map((r) => (
+                <li key={r.match} className="border-b border-line">
+                  <Link href={`/matches/${r.match}`} className="flex min-h-14 items-center gap-3 px-2.5 sm:gap-4 py-3 transition-colors hover:bg-panel">
+                    <span className={`w-14 shrink-0 font-display text-2xl leading-none font-black ${r.placement === 1 ? "text-accent" : "text-dim"}`}>{ordinal(r.placement)}</span>
+                    <span className="min-w-0 flex-1 truncate font-semibold">
+                      {mapName(r.map)} <span className="font-normal text-muted">· Match {r.number}</span>
+                    </span>
+                    {r.placement === 1 && <span className="tag tag-gold hidden sm:inline-flex">Booyah</span>}
+                    <span className="shrink-0 text-right text-sm text-muted tabular-nums">{r.kills} kills</span>
+                    <span className="w-10 shrink-0 text-right font-bold tabular-nums">{r.points}</span>
+                  </Link>
+                </li>
               ))}
             </ul>
-          ) : matches.loading ? (
+          ) : summary.loading ? (
             <div className="mt-4">
-              <Loading count={RECENT} />
+              <Loading count={5} />
             </div>
           ) : (
-            <p className="mt-2 text-sm text-muted">No matches yet.</p>
+            <p className="mt-3 text-sm text-muted">No matches yet.</p>
           )}
         </section>
+
+        <Link href="/account" className="btn btn-outline w-full sm:hidden">
+          Request to join
+        </Link>
       </div>
     </>
   );

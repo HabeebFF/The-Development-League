@@ -120,3 +120,66 @@ def test_rosters_and_player_admin(staff_client, season):
         format="json",
     )
     assert patched.status_code == 200 and patched.json()["current_team"] == team.slug
+
+
+def test_team_summary_recent_form_and_by_map(season):
+    import datetime as dt
+
+    from apps.league.models import Match, MatchDay, Stage
+    from apps.maps.models import Map
+    from apps.results.models import TeamMatchResult
+
+    team = Team.objects.create(name="SLF", tag="SLF")
+    other = Team.objects.create(name="Other")
+    stage = Stage.objects.create(season=season, name="League")
+    bermuda, _ = Map.objects.get_or_create(slug="bermuda", defaults={"name": "Bermuda"})
+    kalahari, _ = Map.objects.get_or_create(slug="kalahari", defaults={"name": "Kalahari"})
+    placements = [(bermuda, 1, 8), (kalahari, 4, 2), (bermuda, 3, 5)]
+    for day, (m, place, kills) in enumerate(placements, start=1):
+        md = MatchDay.objects.create(stage=stage, number=day, date=dt.date(2026, 11, day))
+        match = Match.objects.create(match_day=md, number=1, map=m, status=Match.Status.PUBLISHED)
+        TeamMatchResult.objects.create(
+            match=match,
+            team=team,
+            in_game_name="SLF",
+            placement=place,
+            kills=kills,
+            placement_points=0,
+            kill_points=kills,
+            total_points=kills,
+        )
+        TeamMatchResult.objects.create(
+            match=match,
+            team=other,
+            in_game_name="O",
+            placement=place % 12 + 1,
+            kills=0,
+            placement_points=0,
+            kill_points=0,
+            total_points=0,
+        )
+    draft_day = MatchDay.objects.create(stage=stage, number=9, date=dt.date(2026, 11, 9))
+    draft = Match.objects.create(match_day=draft_day, number=1, map=bermuda)
+    TeamMatchResult.objects.create(
+        match=draft,
+        team=team,
+        in_game_name="SLF",
+        placement=1,
+        kills=20,
+        placement_points=0,
+        kill_points=0,
+        total_points=0,
+    )
+
+    data = signed_in_client().get(f"/api/v1/teams/{team.slug}/summary?season=s1").json()
+    assert [r["placement"] for r in data["recent"]] == [1, 4, 3]  # oldest first, draft left out
+    assert data["by_map"][0] == {
+        "map": "bermuda",
+        "name": "Bermuda",
+        "played": 2,
+        "avg_placement": 2.0,
+        "booyahs": 1,
+        "kills_per_match": 6.5,
+    }
+    assert data["by_map"][1]["map"] == "kalahari"
+    assert signed_in_client().get("/api/v1/teams/nope/summary").status_code == 404

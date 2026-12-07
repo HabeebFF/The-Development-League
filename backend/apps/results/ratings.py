@@ -478,9 +478,82 @@ def for_player(player: Player, days: int = 30) -> dict:
         "player_id": player.pk,
         "name": player.display_name,
         "days": daily,
+        **player_matches(player),
         "week": since(7),
         "month": since(30),
         "all": {"rating": _average([r.rating for r in rows]), "matches": len(rows)}
         if rows
         else None,
+    }
+
+
+RECENT_MATCHES = 12
+
+
+def player_matches(player: Player) -> dict:
+    """A player's last ``RECENT_MATCHES`` rated matches (oldest first) with their team's place,
+    kills, damage and rating, and their best maps by average rating (at least two matches
+    where any map has two)."""
+    rated = sorted(
+        PlayerMatchRating.objects.filter(
+            player=player, match__status=Match.Status.PUBLISHED
+        ).select_related("match__map", "match__match_day"),
+        key=lambda r: (match_date(r.match) or date.min, r.match.match_day.number, r.match.number),
+        reverse=True,
+    )
+    ids = [r.match_id for r in rated]
+    lines = {
+        r.match_id: r for r in PlayerMatchResult.objects.filter(player=player, match_id__in=ids)
+    }
+    places = {
+        (t.match_id, t.team_id): t.placement
+        for t in TeamMatchResult.objects.filter(
+            match_id__in=ids, team_id__in={line.team_id for line in lines.values()}
+        )
+    }
+
+    def row(r) -> dict:
+        line = lines.get(r.match_id)
+        m = r.match
+        return {
+            "match": m.pk,
+            "label": f"Day {m.match_day.number} · M{m.number}",
+            "map": m.map.slug if m.map else None,
+            "placement": places.get((m.pk, line.team_id)) if line else None,
+            "kills": line.kills if line else 0,
+            "damage": line.damage_dealt if line else None,
+            "rating": r.rating,
+        }
+
+    maps: dict[str, dict] = {}
+    for r in rated:
+        if not r.match.map:
+            continue
+        m = maps.setdefault(
+            r.match.map.slug,
+            {
+                "map": r.match.map.slug,
+                "name": r.match.map.name,
+                "played": 0,
+                "kills": 0,
+                "sum": 0.0,
+            },
+        )
+        m["played"] += 1
+        m["kills"] += lines[r.match_id].kills if r.match_id in lines else 0
+        m["sum"] += r.rating
+    enough = [m for m in maps.values() if m["played"] >= 2] or list(maps.values())
+    best = sorted(enough, key=lambda m: (-m["sum"] / m["played"], -m["played"]))[:3]
+    return {
+        "recent": [row(r) for r in reversed(rated[:RECENT_MATCHES])],
+        "maps": [
+            {
+                "map": m["map"],
+                "name": m["name"],
+                "played": m["played"],
+                "kills_per_match": one_decimal(m["kills"] / m["played"]),
+                "rating": one_decimal(m["sum"] / m["played"]),
+            }
+            for m in best
+        ],
     }

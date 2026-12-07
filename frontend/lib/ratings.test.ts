@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { partText, pointsText, ratingsPath, ratingText, ratingTone } from "./ratings.ts";
+import { partText, pointsText, ratingsPath, ratingText, ratingTone, recentTotals, trendTone } from "./ratings.ts";
 
 test("paths ask for the latest day until one is picked", () => {
   assert.equal(ratingsPath(null), "/ratings");
@@ -26,4 +26,16 @@ test("parts read as plain sentences", () => {
 
 test("tones follow the broadcast colour bands", () => {
   assert.deepEqual([5.94, 5.96, 7.44, 7.46, 8.9, 8.96, 10].map(ratingTone), ["low", "mid", "mid", "high", "high", "elite", "elite"]);
+});
+
+test("player recent totals: damage averages only matches that have it", () => {
+  const m = (kills: number, damage: number | null, placement: number | null) => ({ match: 1, label: "", map: null, placement, kills, damage, rating: 7 });
+  assert.deepEqual(recentTotals([m(4, 1000, 1), m(2, null, 3), m(3, 500, 1)]), { matches: 3, kills: 9, kpm: 3, damage: 750, booyahs: 2 });
+  assert.deepEqual(recentTotals([]), { matches: 0, kills: 0, kpm: null, damage: null, booyahs: 0 });
+});
+
+test("rating trend tones", () => {
+  assert.equal(trendTone(9), "gold");
+  assert.equal(trendTone(8.9), "light");
+  assert.equal(trendTone(6.9), "dark");
 });

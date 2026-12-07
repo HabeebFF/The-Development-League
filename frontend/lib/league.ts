@@ -33,6 +33,17 @@ export type TeamDetail = Team & {
   former: { player: PlayerRef; role: string; left_on: string | null; matches: number }[];
 };
 
+/** ``/teams/<slug>/summary``: placements in the last 12 matches (oldest first) and each map's record. */
+export type TeamSummary = {
+  recent: { match: number; number: number; map: string | null; placement: number; kills: number; points: number }[];
+  by_map: { map: string; name: string; played: number; avg_placement: number; booyahs: number; kills_per_match: number }[];
+};
+
+/** A form bar's height in percent: a Booyah is full height, 12th-or-worse is a stub. */
+export function formBarHeight(placement: number): number {
+  return Math.max(16, 100 - (Math.max(1, placement) - 1) * 8);
+}
+
 export type Season = {
   id: number;
   name: string;
@@ -203,4 +214,16 @@ export function matchCardData(m: Pick<MatchDetail, "results">) {
     for (const p of r.players)
       if (p.is_mvp) mvp = { name: p.display_name, kills: p.kills, damage: p.damage_dealt };
   return { teams, mvp };
+}
+
+/** Every team for the Teams page: ranked teams in table order, then the rest by name, filtered by
+ * a search on name or tag (case, spaces and punctuation ignored). */
+export function teamsByRank<T extends { id: number; name: string; tag: string }>(teams: T[], table: StandingRow[], query = "") {
+  const squash = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  const q = squash(query);
+  const rowOf = new Map(table.map((r) => [r.team.id, r]));
+  return teams
+    .filter((t) => !q || squash(t.name).includes(q) || squash(t.tag || "").includes(q))
+    .map((team) => ({ team, row: rowOf.get(team.id) ?? null }))
+    .sort((a, b) => (a.row && b.row ? a.row.rank - b.row.rank : a.row ? -1 : b.row ? 1 : a.team.name.localeCompare(b.team.name)));
 }

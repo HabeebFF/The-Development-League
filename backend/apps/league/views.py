@@ -90,6 +90,73 @@ class PublicTeamViewSet(viewsets.ReadOnlyModelViewSet):
         return TeamDetailSerializer if self.action == "retrieve" else TeamPublicSerializer
 
 
+class TeamSummaryView(APIView):
+    """A team's season at a glance for its page: placements in its last 12 published matches
+    (oldest first) and its record on each map. ``?season=<slug>`` (default: every season)."""
+
+    permission_classes = [PublicRead]
+    RECENT = 12
+
+    def get(self, request, slug: str):
+        from apps.results.models import TeamMatchResult
+
+        team = get_object_or_404(Team, slug=slug, is_league_member=True)
+        qs = TeamMatchResult.objects.filter(
+            team=team, match__status=Match.Status.PUBLISHED
+        ).select_related("match__map", "match__match_day")
+        if request.query_params.get("season"):
+            qs = qs.filter(match__match_day__stage__season__slug=request.query_params["season"])
+        qs = qs.order_by(
+            F("match__match_day__date").desc(nulls_last=True),
+            "-match__match_day__number",
+            "-match__number",
+            "-match__pk",
+        )
+        results = list(qs)
+        recent = [
+            {
+                "match": r.match_id,
+                "number": r.match.number,
+                "map": r.match.map.slug if r.match.map else None,
+                "placement": r.placement,
+                "kills": r.kills,
+                "points": r.total_points,
+            }
+            for r in reversed(results[: self.RECENT])
+        ]
+        maps: dict[str, dict] = {}
+        for r in results:
+            if not r.match.map:
+                continue
+            m = maps.setdefault(
+                r.match.map.slug,
+                {
+                    "map": r.match.map.slug,
+                    "name": r.match.map.name,
+                    "played": 0,
+                    "place": 0,
+                    "booyahs": 0,
+                    "kills": 0,
+                },
+            )
+            m["played"] += 1
+            m["place"] += r.placement
+            m["booyahs"] += r.placement == 1
+            m["kills"] += r.kills
+        by_map = [
+            {
+                "map": m["map"],
+                "name": m["name"],
+                "played": m["played"],
+                "avg_placement": round(m["place"] / m["played"], 1),
+                "booyahs": m["booyahs"],
+                "kills_per_match": round(m["kills"] / m["played"], 1),
+            }
+            for m in sorted(maps.values(), key=lambda m: (-m["played"], m["name"]))
+        ]
+        return Response({"recent": recent, "by_map": by_map})
+
+
 class TeamAdminViewSet(viewsets.ModelViewSet):
     permission_classes = [IsStaff]
     serializer_class = TeamAdminSerializer
