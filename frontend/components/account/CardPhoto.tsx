@@ -87,7 +87,7 @@ export default function CardPhoto() {
 
   return (
     <div className="card p-4" id="card-photo">
-      <p className="font-display text-xl uppercase">Card photo</p>
+      <p className="font-display text-2xl leading-none font-extrabold uppercase">Card photo</p>
       <div className="mt-3 grid items-start gap-5 sm:grid-cols-[auto_1fr]">
         <div className="flex justify-center">
           {data.card ? (
@@ -153,7 +153,7 @@ export default function CardPhoto() {
               <>
                 <button
                   type="button"
-                  className="btn btn-primary px-4 py-1.5 text-xs"
+                  className="btn btn-primary btn-sm"
                   disabled={busy}
                   onClick={send}
                 >
@@ -161,7 +161,7 @@ export default function CardPhoto() {
                 </button>
                 <button
                   type="button"
-                  className="btn px-4 py-1.5 text-xs"
+                  className="btn btn-outline btn-sm"
                   disabled={busy}
                   onClick={() => setFile(null)}
                 >
@@ -193,7 +193,7 @@ export default function CardPhoto() {
             {waiting && !preview && (
               <button
                 type="button"
-                className="btn px-4 py-1.5 text-xs"
+                className="btn btn-outline btn-sm"
                 disabled={busy}
                 onClick={withdraw}
               >

@@ -61,17 +61,17 @@ export default function SignupForm() {
       <GoogleSignIn text="signup_with" first />
       <form action={submit} className="mt-8 space-y-4">
         <label className="block text-sm">
-          <span className="text-muted">Name on the leaderboard</span>
+          <span className="label">Name on the leaderboard</span>
           <input name="display_name" required minLength={2} maxLength={30} autoComplete="nickname" className="input mt-1" />
           {err("display_name")}
         </label>
         <label className="block text-sm">
-          <span className="text-muted">Email</span>
+          <span className="label">Email</span>
           <input name="email" type="email" autoComplete="email" required className="input mt-1" />
           {err("email")}
         </label>
         <label className="block text-sm">
-          <span className="text-muted">Password</span>
+          <span className="label">Password</span>
           <input name="password" type="password" autoComplete="new-password" required minLength={8} className="input mt-1" />
           {err("password")}
         </label>

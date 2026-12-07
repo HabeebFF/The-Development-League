@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 import Loading from "@/components/league/Loading";
+import EmptyState from "@/components/ui/EmptyState";
 import { api, ApiError, type Paged } from "@/lib/api";
 import { bySession, isTwoWay, KINDS, kindOf, type Market } from "@/lib/predictions";
 import { useApi } from "@/lib/useApi";
@@ -45,7 +46,23 @@ export default function PredictHome() {
             <Loading error={open.error} count={4} />
           </div>
         ) : open.data.length === 0 ? (
-          <p className="mt-3 text-muted">No markets are open right now. New ones go up before each session.</p>
+          <div className="mt-3">
+            <EmptyState
+              title="Picks are closed"
+              action={
+                <span className="flex flex-wrap gap-2">
+                  <Link href="/predict/mine" className="btn btn-primary">
+                    My picks
+                  </Link>
+                  <Link href="/predict/leaderboard" className="btn btn-outline">
+                    Leaderboard
+                  </Link>
+                </span>
+              }
+            >
+              No markets are open right now. New ones go up before each session, and results settle after each map is uploaded.
+            </EmptyState>
+          </div>
         ) : (
           <Board markets={open.data} now={now} />
         )}

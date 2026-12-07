@@ -51,10 +51,10 @@ export default function NewTeam({ compact = false }: { compact?: boolean }) {
   if (compact) {
     if (!data.can_create) return null;
     return (
-      <div className="card p-4 text-sm">
-        <p className="font-display text-lg uppercase">New team in TDL?</p>
+      <div className="card p-5 text-sm">
+        <p className="font-display text-2xl leading-none font-extrabold uppercase">New team in TDL?</p>
         <p className="mt-1 text-muted">Managers: create your team with its roster and UIDs, so we recognise your players in every match. Then sign up for scrims.</p>
-        <Link href="/create-team" className="btn btn-primary mt-3 px-4 py-1.5 text-xs">
+        <Link href="/create-team" className="btn btn-primary btn-sm mt-3">
           Create your team
         </Link>
       </div>
@@ -132,7 +132,7 @@ export function Waiting({ team, onEdit, onWithdrawn }: { team: Team; onEdit: () 
       </ul>
       {error && <p className="mt-2 text-xs text-bad">{error}</p>}
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" className="btn btn-primary px-4 py-1.5 text-xs" onClick={onEdit} disabled={busy}>
+        <button type="button" className="btn btn-primary btn-sm" onClick={onEdit} disabled={busy}>
           {team.status === "REJECTED" ? "Fix and send again" : "Edit"}
         </button>
         {sure ? (
@@ -140,12 +140,12 @@ export function Waiting({ team, onEdit, onWithdrawn }: { team: Team; onEdit: () 
             <button type="button" className="btn px-4 py-1.5 text-xs text-bad" onClick={withdraw} disabled={busy}>
               Yes, delete {team.name}
             </button>
-            <button type="button" className="btn px-4 py-1.5 text-xs" onClick={() => setSure(false)} disabled={busy}>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setSure(false)} disabled={busy}>
               Keep it
             </button>
           </>
         ) : (
-          <button type="button" className="btn px-4 py-1.5 text-xs" onClick={() => setSure(true)}>
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => setSure(true)}>
             Withdraw
           </button>
         )}

@@ -52,8 +52,8 @@ export default function JoinTeam({ onJoined }: { onJoined?: () => void }) {
   if (!data) return error ? <p className="text-sm text-bad">{error}</p> : null;
   if (data.on_team) {
     return (
-      <div className="card p-4 text-sm">
-        <p className="font-display text-lg uppercase">{data.on_team.name}</p>
+      <div className="card p-5 text-sm">
+        <p className="font-display text-2xl leading-none font-extrabold uppercase">{data.on_team.name}</p>
         <p className="mt-1 text-muted">
           You&apos;re on {data.on_team.name}.{" "}
           <Link href="/team" className="text-accent">
@@ -67,7 +67,7 @@ export default function JoinTeam({ onJoined }: { onJoined?: () => void }) {
           ) : (
             <button
               type="button"
-              className="btn mt-3 px-4 py-1.5 text-xs"
+              className="btn btn-outline btn-sm mt-3"
               disabled={busy}
               onClick={() => run(() => api("/me/join-team", { method: "POST", body: { team: data.on_team!.slug, role: "MANAGER" } }))}
             >
@@ -84,10 +84,10 @@ export default function JoinTeam({ onJoined }: { onJoined?: () => void }) {
   const req = data.request;
   if (req?.status === "PENDING") {
     return (
-      <div className="card p-4 text-sm">
+      <div className="card p-5 text-sm">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="font-display text-lg uppercase">{req.team.name}</p>
-          <span className="chip">{req.role === "MANAGER" ? "Waiting for TDL staff" : "Waiting for your manager"}</span>
+          <p className="font-display text-2xl leading-none font-extrabold uppercase">{req.team.name}</p>
+          <span className="tag tag-neutral">{req.role === "MANAGER" ? "Waiting for TDL staff" : "Waiting for your manager"}</span>
         </div>
         <p className="mt-1 text-muted">
           {req.role === "MANAGER"
@@ -96,7 +96,7 @@ export default function JoinTeam({ onJoined }: { onJoined?: () => void }) {
           You can still use the site as normal.
         </p>
         {error && <p className="mt-2 text-xs text-bad">{error}</p>}
-        <button type="button" className="btn mt-3 px-4 py-1.5 text-xs" disabled={busy} onClick={() => run(() => api("/me/join-team", { method: "DELETE" }))}>
+        <button type="button" className="btn btn-outline btn-sm mt-3" disabled={busy} onClick={() => run(() => api("/me/join-team", { method: "DELETE" }))}>
           Cancel request
         </button>
       </div>
@@ -105,8 +105,8 @@ export default function JoinTeam({ onJoined }: { onJoined?: () => void }) {
 
   const chosen = data.teams.find((t) => t.slug === team);
   return (
-    <div className="card border-accent/40 p-4 text-sm">
-      <p className="font-display text-xl uppercase">Join your team</p>
+    <div className="card card-rule p-5 text-sm">
+      <p className="font-display text-2xl leading-none font-extrabold uppercase">Join your team</p>
       <p className="mt-1 text-muted">
         Being on your team opens its private pages: coach, matches, rotations and team cards.{" "}
         {asRole === "MANAGER" ? "TDL staff check every request to manage a team." : "Your manager accepts or rejects."}
@@ -157,7 +157,7 @@ export default function JoinTeam({ onJoined }: { onJoined?: () => void }) {
           <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} className="input mt-1" placeholder={data.player ? `${data.player.name} here` : "Who you are, how to reach you"} />
         </label>
         {error && <p className="mt-2 text-xs text-bad">{error}</p>}
-        <button type="submit" className="btn btn-primary mt-3 px-4 py-1.5 text-xs" disabled={busy || !team}>
+        <button type="submit" className="btn btn-primary btn-sm mt-3" disabled={busy || !team}>
           {asRole === "MANAGER" ? (chosen ? `Ask to manage ${chosen.name}` : "Ask to manage") : chosen ? `Ask to join ${chosen.name}` : "Ask to join"}
         </button>
       </form>

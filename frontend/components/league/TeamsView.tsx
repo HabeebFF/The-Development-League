@@ -8,7 +8,7 @@ import type { Paged } from "@/lib/api";
 import { currentSeason, plural, rows, teamsByRank, type Season, type Standings, type Team } from "@/lib/league";
 import { useApi } from "@/lib/useApi";
 
-import { Skeleton } from "./Loading";
+import Loading, { Skeleton } from "./Loading";
 import { Form } from "./StandingsTable";
 import { TeamMark } from "./TeamBadge";
 
@@ -41,7 +41,7 @@ export default function TeamsView() {
   const table = useApi<Standings>(season && `/seasons/${encodeURIComponent(season.slug)}/standings`);
   const [q, setQ] = useState("");
 
-  if (teams.error) return <p className="text-down" role="alert">{teams.error}</p>;
+  if (teams.error) return <Loading error={teams.error} />;
   if (!teams.data)
     return (
       <div className="grid gap-2">

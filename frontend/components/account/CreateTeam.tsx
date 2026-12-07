@@ -12,14 +12,14 @@ export default function CreateTeam() {
   if (status === "loading") return <SkeletonRows count={4} />;
   if (status !== "in") {
     return (
-      <div className="card p-4 text-sm">
-        <p className="font-display text-lg uppercase">Sign in first</p>
+      <div className="card p-5 text-sm">
+        <p className="font-display text-2xl leading-none font-extrabold uppercase">Sign in first</p>
         <p className="mt-1 text-muted">The account that creates the team becomes its manager.</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <Link href="/auth/signup?next=/create-team" className="btn btn-primary px-4 py-1.5 text-xs">
+          <Link href="/auth/signup?next=/create-team" className="btn btn-primary btn-sm">
             Create an account
           </Link>
-          <Link href="/auth/login?next=/create-team" className="btn px-4 py-1.5 text-xs">
+          <Link href="/auth/login?next=/create-team" className="btn btn-outline btn-sm">
             Sign in
           </Link>
         </div>

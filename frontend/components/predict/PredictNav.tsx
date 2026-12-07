@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import EmptyState from "@/components/ui/EmptyState";
 import { coins } from "@/lib/predictions";
 
 import { useOddsFormat } from "./oddsFormat";
@@ -76,7 +77,7 @@ export function Balance({ wallet }: { wallet: WalletState }) {
 
 /** Shown in place of a page when predictions are off. */
 export function NotOpen() {
-  return <p className="text-muted">Predictions aren&apos;t open yet. Check back soon.</p>;
+  return <EmptyState title="Predictions aren't open yet">Check back soon. Picks use DC, a virtual coin with no cash value.</EmptyState>;
 }
 
 export const NOTE = "DC (Development Coin) are play coins: they can't be bought, cashed out or sent to anyone, and have no money value.";

@@ -14,7 +14,7 @@ export default function LinkUidPrompt({ what = "your card" }: { what?: string })
       <p className="min-w-0 flex-1">
         <b>Play in the league?</b> <span className="text-muted">Link your Free Fire UID to see {what}. You keep your DC and designs.</span>
       </p>
-      <Link href="/account" className="btn btn-primary px-4 py-1.5 text-xs">
+      <Link href="/account" className="btn btn-primary btn-sm">
         Link my UID
       </Link>
     </div>

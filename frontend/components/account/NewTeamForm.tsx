@@ -140,7 +140,7 @@ export default function NewTeamForm({
 
       <div>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <p className="font-display text-lg uppercase">Roster</p>
+          <p className="font-display text-2xl leading-none font-extrabold uppercase">Roster</p>
           <p className="text-xs text-muted">
             {count} of {limits.min_players} to {limits.max_players} players
           </p>
