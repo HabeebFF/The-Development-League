@@ -29,11 +29,9 @@ export default function CardCountdown() {
     [left.s, "sec"],
   ];
   return (
-    <div className="relative mb-6 flex flex-wrap items-center justify-between gap-4 overflow-hidden border-t-4 border-lion bg-panel px-4 py-4 [clip-path:polygon(0_0,100%_0,100%_calc(100%-12px),calc(100%-12px)_100%,0_100%)] sm:px-6">
-      <span aria-hidden className="hex-grid pointer-events-none absolute inset-0 opacity-50" />
-      <span aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_90%_at_100%_0%,rgb(245_165_36/0.18),transparent_70%)]" />
+    <div className="card card-rule relative mb-6 flex flex-wrap items-center justify-between gap-4 overflow-hidden px-4 py-4 sm:px-6">
       <div className="relative">
-        <p className="eyebrow">
+        <p className="kicker">
           {justOut ? "New cards are out" : "Next cards drop"}
         </p>
         <p className="mt-1 font-display text-3xl leading-none font-black uppercase sm:text-4xl">New every Saturday</p>
@@ -63,10 +61,10 @@ export default function CardCountdown() {
             key={label}
             className="flex min-w-14 flex-col items-center border border-line bg-bg px-2 py-1.5"
           >
-            <span className="num text-3xl leading-none text-accent-hot">
+            <span className="font-display text-4xl leading-none font-black tabular-nums">
               {String(n).padStart(2, "0")}
             </span>
-            <span className="mt-1 text-[10px] font-bold tracking-widest text-muted uppercase">
+            <span className="mt-1 font-mono text-[10px] tracking-[0.14em] text-muted uppercase">
               {label}
             </span>
           </span>

@@ -34,7 +34,7 @@ function Leaders({ rows }: { rows: KillRow[] }) {
               {p.team && <span className="block truncate text-xs text-muted">{p.team.name}</span>}
             </span>
             <span className="text-right">
-              <span className="num block text-4xl leading-none text-accent-hot">{p.kills}</span>
+              <span className="block font-display text-5xl leading-none font-black tabular-nums">{p.kills}</span>
               <span className="text-[10px] font-bold tracking-[0.16em] text-muted uppercase">kills</span>
             </span>
           </span>

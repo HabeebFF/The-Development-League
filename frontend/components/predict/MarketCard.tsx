@@ -21,22 +21,24 @@ export default function MarketCard({ market, now, fold = true }: { market: Marke
   const folded = fold && !all && choices.length > FOLDED + 1;
   const shown = folded ? choices.slice(0, FOLDED) : choices;
   return (
-    <div className="card card-hover p-4">
-      <Link href={`/predict/markets/${market.id}`} className="flex items-start gap-3">
+    <div className="card p-4 sm:p-5">
+      <Link href={`/predict/markets/${market.id}`} className="group flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <p className="eyebrow">{market.category_label}</p>
-          <p className="mt-0.5 font-display text-xl leading-tight font-extrabold uppercase hover:text-accent-hot">{market.title}</p>
+          <p className="kicker">{market.category_label}</p>
+          <p className="mt-1 font-display text-2xl leading-none font-extrabold uppercase group-hover:text-accent">{market.title}</p>
         </div>
-        <span className={`chip shrink-0 ${open ? "text-ok" : "text-muted"}`}>{open ? closesIn(market.closes_at, now) : MARKET_STATUS[market.status]}</span>
+        <span className={`shrink-0 font-mono text-[11px] tracking-[0.14em] uppercase ${open ? "text-text-2" : "text-muted"}`}>
+          {open ? closesIn(market.closes_at, now) : MARKET_STATUS[market.status]}
+        </span>
       </Link>
-      <div className="mt-3 grid gap-1.5 sm:grid-cols-2">
-        {shown.map((o) => (
-          <Choice key={o.id} market={market} outcome={o} />
+      <ol className="mt-3 border-t border-line">
+        {shown.map((o, i) => (
+          <Choice key={o.id} market={market} outcome={o} index={i} />
         ))}
-      </div>
+      </ol>
       {folded && (
-        <button type="button" onClick={() => setAll(true)} className="mt-2 text-sm font-semibold text-accent hover:underline">
-          Show all {choices.length}
+        <button type="button" onClick={() => setAll(true)} className="mt-3 text-[15px] font-semibold text-accent hover:underline">
+          All {choices.length} →
         </button>
       )}
       {open && ONE_WINNER.has(market.category) && market.category !== "BOOYAH" && (
@@ -53,28 +55,31 @@ export default function MarketCard({ market, now, fold = true }: { market: Marke
   );
 }
 
-/** A choice button: team mark, the full name (wrapping, never cut), and the odds. */
-function Choice({ market, outcome: o }: { market: Market; outcome: Outcome }) {
+/** A choice row: place in the list, team plate, the full name (wrapping, never cut) and the odds box. */
+function Choice({ market, outcome: o, index }: { market: Market; outcome: Outcome; index: number }) {
   const slip = useSlip();
   const [format] = useOddsFormat();
   const on = slip.has(o.id);
   const won = market.winners.includes(o.id);
   const can = market.accepting && o.is_active && !pickBlocked(market, o);
   return (
-    <button
-      type="button"
-      disabled={!can}
-      aria-pressed={on}
-      onClick={() => slip.toggle(toPick(market, o))}
-      className={`flex min-h-11 items-center gap-2 border px-2.5 py-1.5 text-left text-sm ${
-        on ? "border-lion bg-lion/15 shadow-[0_0_12px_rgb(245_165_36/0.35)]" : won ? "border-ok bg-panel-2" : "border-line bg-panel-2"
-      } ${o.is_active ? "" : "opacity-40"} ${can ? "hover:border-accent" : "cursor-default"}`}
-    >
-      {o.team && <TeamMark team={o.team} />}
-      <span className="min-w-0 flex-1 leading-tight">{o.label}</span>
-      {won && <span className="chip text-ok">Won</span>}
-      <span className="num text-xl text-accent-hot">{showOdds(o.odds, format)}</span>
-    </button>
+    <li className="border-b border-line">
+      <button
+        type="button"
+        disabled={!can}
+        aria-pressed={on}
+        onClick={() => slip.toggle(toPick(market, o))}
+        className={`group flex min-h-14 w-full items-center gap-3 py-1.5 text-left text-[15px] ${o.is_active ? "" : "opacity-40"} ${can ? "" : "cursor-default"}`}
+      >
+        <span className="hidden w-7 shrink-0 font-display text-2xl leading-none font-black text-dim sm:block">{String(index + 1).padStart(2, "0")}</span>
+        {o.team && <TeamMark team={o.team} />}
+        <span className="min-w-0 flex-1 leading-tight font-semibold">{o.label}</span>
+        {won && <span className="tag tag-gold">Won</span>}
+        <Odds on={on} can={can}>
+          {showOdds(o.odds, format)}
+        </Odds>
+      </button>
+    </li>
   );
 }
 
@@ -82,9 +87,9 @@ function Choice({ market, outcome: o }: { market: Market; outcome: Outcome }) {
 export function MarketRow({ market }: { market: Market }) {
   const [a, b] = market.outcomes;
   return (
-    <div className="flex flex-col gap-2 border-b border-line/60 py-3 last:border-0 sm:flex-row sm:items-center">
+    <div className="flex flex-col gap-2 border-b border-line py-3.5 last:border-0 sm:flex-row sm:items-center">
       <Link href={`/predict/markets/${market.id}`} className="min-w-0 flex-1 hover:text-accent">
-        <span className="block text-[11px] font-bold tracking-widest text-muted uppercase">{market.category_label}</span>
+        <span className="block font-mono text-[11px] tracking-[0.14em] text-muted uppercase">{market.category_label}</span>
         <span className="block font-semibold leading-tight">{market.title}</span>
       </Link>
       <div className="grid grid-cols-2 gap-1.5 sm:w-[22rem] sm:shrink-0">
@@ -118,13 +123,29 @@ function RowChoice({ market, outcome: o }: { market: Market; outcome: Outcome })
       aria-pressed={on}
       aria-label={`${o.label}, odds ${showOdds(o.odds, format)}`}
       onClick={() => slip.toggle(toPick(market, o))}
-      className={`flex min-h-11 items-center gap-2 border px-2.5 py-1.5 text-left text-sm ${
-        on ? "border-lion bg-lion/15 shadow-[0_0_12px_rgb(245_165_36/0.35)]" : won ? "border-ok bg-panel-2" : "border-line bg-panel-2"
-      } ${o.is_active ? "" : "opacity-40"} ${can ? "hover:border-accent" : "cursor-default"}`}
+      className={`group flex min-h-11 items-center gap-2 text-left text-sm ${o.is_active ? "" : "opacity-40"} ${can ? "" : "cursor-default"}`}
     >
       {o.team && <TeamMark team={o.team} />}
-      <span className="min-w-0 flex-1 truncate">{short(o.label)}</span>
-      <span className="num text-xl text-accent-hot">{showOdds(o.odds, format)}</span>
+      <span className="min-w-0 flex-1 truncate text-text-2">
+        {short(o.label)}
+        {won && <span className="tag tag-gold ml-1.5">Won</span>}
+      </span>
+      <Odds on={on} can={can}>
+        {showOdds(o.odds, format)}
+      </Odds>
     </button>
+  );
+}
+
+/** The odds box: dark, gold when it's on the bet slip. */
+function Odds({ on, can, children }: { on: boolean; can: boolean; children: React.ReactNode }) {
+  return (
+    <span
+      className={`flex h-11 w-24 shrink-0 items-center justify-center text-[17px] font-bold tabular-nums transition-colors ${
+        on ? "bg-accent text-accent-ink" : `bg-panel-3 text-text ${can ? "group-hover:bg-line" : ""}`
+      }`}
+    >
+      {children}
+    </span>
   );
 }

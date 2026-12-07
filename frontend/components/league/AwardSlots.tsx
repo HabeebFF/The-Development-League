@@ -74,7 +74,7 @@ export default function AwardSlots({
           </p>
           {hidden.length > 1 && (
             <button
-              className="btn btn-primary px-3 py-1.5 text-sm uppercase"
+              className="btn btn-primary btn-sm"
               onClick={revealAll}
             >
               Reveal all
@@ -102,7 +102,7 @@ export default function AwardSlots({
           const up = !faceDown || (id ? flipped.has(id) : true);
           return (
             <div key={s.award} className="flex flex-col items-center gap-2">
-              <p className="font-display text-lg text-accent uppercase">
+              <p className="kicker">
                 {s.title}
               </p>
               {lockedNote ? (

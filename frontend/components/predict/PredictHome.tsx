@@ -114,7 +114,7 @@ function Board({ markets, now }: { markets: Market[]; now: number }) {
         {session.matches.map((m) => (
           <Tab key={m.key} on={m.key === match.key} onClick={pick(() => setMatchKey(m.key))}>
             {m.label}
-            <span className="ml-1.5 text-xs text-muted">{m.markets.length}</span>
+            <span className="ml-1.5 font-mono text-[11px] opacity-60">{m.markets.length}</span>
           </Tab>
         ))}
       </Tabs>
@@ -126,7 +126,7 @@ function Board({ markets, now }: { markets: Market[]; now: number }) {
               type="button"
               aria-pressed={kind === k.key}
               onClick={() => setKind(k.key)}
-              className={`border px-3 py-1 text-sm font-semibold ${kind === k.key ? "border-accent bg-accent/15 text-white" : "border-line text-muted hover:text-white"}`}
+              className="pill"
             >
               {k.label}
             </button>
@@ -142,7 +142,7 @@ function Board({ markets, now }: { markets: Market[]; now: number }) {
         </div>
       )}
       {rows.length > 0 && (
-        <div className="card mt-4 px-4 py-1">
+        <div className="card mt-4 px-4 py-1 sm:px-5">
           {rows.map((m) => (
             <MarketRow key={m.id} market={m} />
           ))}
@@ -153,7 +153,7 @@ function Board({ markets, now }: { markets: Market[]; now: number }) {
 }
 
 function Tabs({ children }: { children: React.ReactNode }) {
-  return <div className="-mx-4 mt-3 flex gap-1 overflow-x-auto border-b border-line px-4 md:mx-0 md:px-0">{children}</div>;
+  return <div className="-mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:px-0">{children}</div>;
 }
 
 function Tab({ on, onClick, big, children }: { on: boolean; onClick: () => void; big?: boolean; children: React.ReactNode }) {
@@ -162,10 +162,11 @@ function Tab({ on, onClick, big, children }: { on: boolean; onClick: () => void;
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={`relative shrink-0 px-3 py-2 font-display uppercase transition-colors ${big ? "text-xl" : "text-lg"} ${on ? "text-white" : "text-muted hover:text-white"}`}
+      className={`min-h-11 shrink-0 border px-3.5 text-sm font-semibold whitespace-nowrap transition-colors ${big ? "font-display text-lg font-extrabold uppercase" : ""} ${
+        on ? "border-text bg-text text-accent-ink" : "border-line text-text-2 hover:border-muted"
+      }`}
     >
       {children}
-      {on && <span className="absolute inset-x-2 bottom-0 h-0.5 bg-accent shadow-[0_0_10px_rgb(245_165_36)]" />}
     </button>
   );
 }

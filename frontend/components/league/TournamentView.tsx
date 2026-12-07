@@ -43,30 +43,28 @@ export default function TournamentView({ slug }: { slug: string }) {
   const left = Math.max(d.planned_matches - d.matches, 0);
   return (
     <>
-      <section className="mx-auto max-w-7xl px-4 pt-8">
-        <p className="eyebrow">Tournament{d.starts_on ? ` · ${dateSpan(d.starts_on, d.ends_on)}` : ""}</p>
-        <h1 className="mt-1 font-display text-5xl leading-[0.95] font-black uppercase sm:text-6xl">
-          <span className="text-lion-gradient">{d.name}</span>
-        </h1>
+      <section className="mx-auto max-w-7xl px-4 pt-6 sm:pt-16">
+        <p className="kicker">Cups{d.starts_on ? ` · ${dateSpan(d.starts_on, d.ends_on)}` : ""}</p>
+        <h1 className="mt-2 font-display text-[56px] leading-[0.88] font-black break-words uppercase sm:text-[112px]">{d.name}</h1>
         <div className="mt-3 flex flex-wrap gap-2">
           <span className={status.cls}>{status.label}</span>
-          {d.teams.length > 0 && <span className="chip">{d.teams.length} teams</span>}
-          {d.format_note && <span className="chip">{d.format_note}</span>}
+          {d.teams.length > 0 && <span className="tag tag-outline">{d.teams.length} teams</span>}
+          {d.format_note && <span className="tag tag-outline">{d.format_note}</span>}
         </div>
-        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="mt-6 grid grid-cols-2 gap-px sm:grid-cols-3">
           <div className="card col-span-2 p-4 sm:col-span-1">
-            <p className="text-[11px] font-bold tracking-[0.18em] text-muted uppercase">Prize pool</p>
-            <p className="num text-lion-gradient text-4xl">{naira(d.total_cash)}</p>
+            <p className="mb-2 font-mono text-[11px] tracking-[0.14em] text-muted uppercase">Prize pool</p>
+            <p className="font-display text-5xl leading-none font-black text-accent">{naira(d.total_cash)}</p>
             <p className="text-xs text-muted">Cash, paid by TDL staff</p>
           </div>
           <div className="card p-4">
-            <p className="text-[11px] font-bold tracking-[0.18em] text-muted uppercase">Bonus</p>
-            <p className="num text-3xl text-accent-2 sm:text-4xl">{dc(d.total_dc)}</p>
+            <p className="mb-2 font-mono text-[11px] tracking-[0.14em] text-muted uppercase">Bonus</p>
+            <p className="font-display text-4xl leading-none font-black sm:text-5xl">{dc(d.total_dc)}</p>
             <p className="text-xs text-muted">Paid to players&apos; wallets</p>
           </div>
           <div className="card p-4">
-            <p className="text-[11px] font-bold tracking-[0.18em] text-muted uppercase">Matches</p>
-            <p className="num text-3xl sm:text-4xl">
+            <p className="mb-2 font-mono text-[11px] tracking-[0.14em] text-muted uppercase">Matches</p>
+            <p className="font-display text-4xl leading-none font-black sm:text-5xl">
               {d.matches} / {d.planned_matches}
             </p>
             <p className="text-xs text-muted">{d.status === "finished" ? "All played" : left ? `${left} to play` : "All uploaded"}</p>
@@ -167,7 +165,7 @@ function TeamList({ rows }: { rows: Entry[] }) {
           <span className="min-w-0 flex-1">
             <TeamBadge team={e.team} />
           </span>
-          <span className={`chip ${e.via === "INVITED" || e.via === "QUALIFIED" ? "chip-gold" : ""}`}>{VIA_LABEL[e.via]}</span>
+          <span className={`tag ${e.via === "INVITED" || e.via === "QUALIFIED" ? "tag-gold" : "tag-outline"}`}>{VIA_LABEL[e.via]}</span>
         </li>
       ))}
     </ol>
@@ -203,9 +201,9 @@ function Prizes({ prizes, confirmed }: { prizes: Prize[]; confirmed: boolean }) 
                 </td>
                 <td className="num text-right">
                   {p.cash ? naira(p.cash) : <span className="text-muted">–</span>}
-                  {p.cash > 0 && p.cash_paid && <span className="chip chip-gold ml-2 align-middle">Paid</span>}
+                  {p.cash > 0 && p.cash_paid && <span className="tag tag-gold ml-2 align-middle">Paid</span>}
                 </td>
-                <td className="num text-right text-accent-2">
+                <td className="num text-right">
                   {p.dc ? `${p.dc.toLocaleString("en-GB")}${p.each ? " each" : ""}` : "–"}
                 </td>
               </tr>

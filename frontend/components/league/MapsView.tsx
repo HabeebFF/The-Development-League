@@ -40,7 +40,7 @@ export default function MapsView() {
               role="tab"
               aria-selected={on}
               className={`group relative flex min-h-16 items-end overflow-hidden border px-3 py-2 text-left transition-colors ${
-                on ? "border-lion shadow-[0_0_18px_rgb(245_165_36/0.35)]" : "border-line hover:border-lion/60"
+                on ? "border-accent" : "border-line hover:border-muted"
               }`}
               style={{ clipPath: "polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px))" }}
               onClick={() => setMap(m.slug)}
@@ -54,7 +54,7 @@ export default function MapsView() {
               )}
               <span aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,transparent,rgb(7_8_12/0.85))]" />
               <span className="relative flex w-full items-baseline justify-between gap-2">
-                <span className={`font-display text-lg leading-none font-black uppercase ${on ? "text-accent-hot" : ""}`}>{m.name}</span>
+                <span className={`font-display text-lg leading-none font-black uppercase ${on ? "text-accent" : ""}`}>{m.name}</span>
                 <span className="text-xs text-muted tabular-nums">{m.matches}</span>
               </span>
             </button>
