@@ -31,6 +31,13 @@ class EmailUserManager(UserManager):
         return self._create_user(None, email, password, **extra_fields)
 
 
+class AgeGroup(models.TextChoices):
+    """What the person told us at sign-up (or later on the consent screen)."""
+
+    ADULT = "adult", "18 or older"
+    TEEN = "teen", "13 to 17, with a parent or guardian's agreement"
+
+
 class User(AbstractUser):
     """Signs in with email. Roles and team memberships arrive in step (c)."""
 
@@ -40,6 +47,10 @@ class User(AbstractUser):
     # When the person last renamed themselves from My account (staff edits don't count).
     display_name_changed_at = models.DateTimeField(null=True, blank=True)
     preferred_language = models.CharField(max_length=10, default="en")
+    # Age and acceptance of the Terms and Privacy Policy (see apps.accounts.legal).
+    age_group = models.CharField(max_length=5, choices=AgeGroup.choices, blank=True)
+    terms_version = models.CharField(max_length=20, blank=True)
+    terms_accepted_at = models.DateTimeField(null=True, blank=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS: list[str] = []
@@ -52,6 +63,10 @@ class User(AbstractUser):
     def save(self, *args, **kwargs):
         self.email = (self.email or "").strip().lower()
         super().save(*args, **kwargs)
+
+    @property
+    def is_adult(self) -> bool:
+        return self.age_group == AgeGroup.ADULT
 
     @property
     def is_super_admin(self) -> bool:

@@ -3,7 +3,9 @@
 import { useState } from "react";
 
 import { useAuth } from "@/components/Auth";
+import ConsentFields from "@/components/legal/ConsentFields";
 import { api, ApiError, type Me } from "@/lib/api";
+import { consentFrom } from "@/lib/consent";
 import { homeFor } from "@/lib/home";
 
 import GoogleButton from "./GoogleButton";
@@ -73,7 +75,7 @@ export default function GoogleSignIn({
     try {
       await api("/auth/google", {
         method: "POST",
-        body: { credential: pending.credential, display_name: form.get("display_name"), game_uid: form.get("game_uid") ?? "" },
+        body: { credential: pending.credential, display_name: form.get("display_name"), game_uid: form.get("game_uid") ?? "", ...consentFrom(form) },
       });
       done(null);
     } catch (e) {
@@ -93,6 +95,7 @@ export default function GoogleSignIn({
           {errors.display_name && <span className="mt-1 block text-xs text-bad">{errors.display_name}</span>}
         </label>
         <PlaysFields error={errors.game_uid} />
+        <ConsentFields errors={errors} />
         {(errors.detail || errors.email) && <p className="text-sm text-bad">{errors.detail || errors.email}</p>}
         <button type="submit" disabled={busy} className="btn btn-primary w-full">
           {busy ? "Creating account..." : "Create account"}

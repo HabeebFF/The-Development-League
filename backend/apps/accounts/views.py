@@ -28,6 +28,7 @@ from common.authentication import enforce_csrf
 from common.permissions import IsStaff, IsSuperAdmin, IsTeamManagerOrStaff, IsTeamMemberOrStaff
 
 from . import emails, google
+from .legal import ConsentSerializer, read_consent, record_consent
 from .models import Invite, Membership, PlayerClaim, StaffProfile, User
 from .serializers import (
     GoogleSignupSerializer,
@@ -160,11 +161,13 @@ class SignupView(APIView):
         data = SignupSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         v = data.validated_data
+        consent = read_consent(request.data)
         try:
             with transaction.atomic():
                 user = User.objects.create_user(
                     email=v["email"], password=v["password"], display_name=v["display_name"]
                 )
+                record_consent(user, consent)
                 if v.get("game_uid"):
                     link_claim(PlayerClaim.objects.create(user=user, game_uid=v["game_uid"]))
         except IntegrityError as exc:  # the same email sent twice at once
@@ -216,11 +219,13 @@ class GoogleView(APIView):
             data = GoogleSignupSerializer(data=request.data)
             data.is_valid(raise_exception=True)
             v = data.validated_data
+            consent = read_consent(request.data)
             try:
                 with transaction.atomic():
                     user = User.objects.create_user(
                         email=who["email"], password=None, display_name=v["display_name"]
                     )
+                    record_consent(user, consent)
                     if v.get("game_uid"):
                         link_claim(PlayerClaim.objects.create(user=user, game_uid=v["game_uid"]))
             except IntegrityError as exc:  # the same sign-up sent twice at once
@@ -348,6 +353,19 @@ class MeView(generics.RetrieveUpdateAPIView):
 
     def get_object(self):
         return self.request.user
+
+
+class ConsentView(APIView):
+    """POST the age question and the Terms tick: for accounts made before they were asked,
+    and when the Terms change."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        s = ConsentSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        record_consent(request.user, s.validated_data)
+        return Response(MeSerializer(request.user, context={"request": request}).data)
 
 
 class LinkUidView(APIView):
@@ -498,6 +516,7 @@ class InviteView(APIView):
             if not password:
                 raise ValidationError({"password": ["Choose a password."]})
             validate_new_password(password, User(email=invite.email))
+            consent = read_consent(request.data)
             created = True
 
         with transaction.atomic():
@@ -510,6 +529,7 @@ class InviteView(APIView):
                     password=password,
                     display_name=data.validated_data.get("display_name", ""),
                 )
+                record_consent(user, consent)
             membership, _ = Membership.objects.get_or_create(
                 user=user, team=invite.team, defaults={"role": invite.role}
             )

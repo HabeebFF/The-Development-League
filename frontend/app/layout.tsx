@@ -3,6 +3,7 @@ import { Big_Shoulders, IBM_Plex_Mono, Inter } from "next/font/google";
 
 import { AuthGate, AuthProvider } from "@/components/Auth";
 import PageTracker from "@/components/PageTracker";
+import ConsentGate from "@/components/legal/ConsentGate";
 import SiteFooter from "@/components/SiteFooter";
 import SiteNav from "@/components/SiteNav";
 
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <AuthGate>{children}</AuthGate>
           </main>
           <SiteFooter />
+          <ConsentGate />
         </AuthProvider>
       </body>
     </html>

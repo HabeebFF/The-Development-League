@@ -20,7 +20,7 @@ export default function TermsPage() {
       <Section title="2. Age">
         <p>
           You must be <strong>13 or older</strong> to create an account. If you are under 18, your parent or guardian must agree to these terms
-          for you. <strong>Predictions, and any entry paid for with DC, are for people aged 18 or over only.</strong> We may close an account if
+          for you. <strong>Predictions, and paying DC to enter a tournament, are for people aged 18 or over only.</strong> We may close an account if
           we believe the age given is wrong.
         </p>
       </Section>

@@ -142,6 +142,11 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 PUBLIC_SITE = env_bool("PUBLIC_SITE", True)
 # Anyone can make an account at /auth/signup (otherwise accounts come from staff and invites).
 PUBLIC_SIGNUP = env_bool("PUBLIC_SIGNUP", False)
+# Legal checks: age and Terms acceptance at sign-up, 18+ for Predictions and DC entry fees,
+# and ticks on Create team and photo uploads. Bump TERMS_VERSION (and the frontend's
+# lib/legal.ts) when the Terms or Privacy Policy change enough to ask everyone again.
+LEGAL_CHECKS = env_bool("LEGAL_CHECKS", True)
+TERMS_VERSION = "2026-12-09"
 # "Continue with Google": the OAuth client ID from Google Cloud (it is public, not a secret).
 # Empty hides the Google button.
 GOOGLE_CLIENT_ID = env("GOOGLE_CLIENT_ID", "") or ""

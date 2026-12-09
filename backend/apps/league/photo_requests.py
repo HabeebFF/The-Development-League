@@ -21,6 +21,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.accounts.legal import require_tick
 from common.permissions import IsStaff
 
 from .models import PhotoRequest, Player
@@ -122,6 +123,9 @@ class MyPhotoView(APIView):
         upload = request.FILES.get("photo")
         if not upload:
             raise ValidationError({"photo": "Choose a picture."})
+        require_tick(
+            request.data, "own_photo", "Tick to confirm it's a photo of you that you may use."
+        )
         try:
             check_photo(upload)
         except ValidationError as exc:

@@ -28,6 +28,8 @@ from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from apps.accounts.legal import adult_or_refused
+
 from .builder import price
 from .markets import (
     MarketError,
@@ -173,6 +175,8 @@ def place_multiple(user, *, picks, stake, client_key: uuid.UUID) -> tuple[Multip
     """
     if not can_play(user):
         raise MarketError("League staff can't play predictions.", "not_allowed")
+    if reason := adult_or_refused(user):
+        raise MarketError(reason, "age_required")
     stake = clean_stake(stake)
     picks = _clean_picks(picks)
     wanted = {(p["market"], p["outcome"]) for p in picks}

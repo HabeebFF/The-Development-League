@@ -6,7 +6,9 @@ import { useState } from "react";
 import { useAuth } from "@/components/Auth";
 import GoogleSignIn from "@/components/auth/GoogleSignIn";
 import PlaysFields from "@/components/auth/PlaysFields";
+import ConsentFields from "@/components/legal/ConsentFields";
 import { api, ApiError } from "@/lib/api";
+import { consentFrom } from "@/lib/consent";
 
 /** A fan account: no team, no staff access. Only shown while the league has sign-up open. */
 export default function SignupForm() {
@@ -36,6 +38,7 @@ export default function SignupForm() {
           password: form.get("password"),
           display_name: form.get("display_name"),
           game_uid: form.get("game_uid") ?? "",
+          ...consentFrom(form),
         },
       });
       // A full load so the whole site knows who is signed in.
@@ -76,14 +79,8 @@ export default function SignupForm() {
           {err("password")}
         </label>
         <PlaysFields error={errors.game_uid} />
+        <ConsentFields errors={errors} />
         {(errors.detail || errors.non_field_errors) && <p className="text-sm text-bad">{errors.detail || errors.non_field_errors}</p>}
-        <p className="text-xs text-muted">
-          By signing up you agree to our{" "}
-          <Link href="/privacy" className="text-accent hover:underline">
-            Privacy notice
-          </Link>
-          .
-        </p>
         <button type="submit" disabled={busy} className="btn btn-primary w-full">
           {busy ? "Creating account..." : "Create account"}
         </button>

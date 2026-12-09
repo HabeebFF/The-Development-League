@@ -68,7 +68,9 @@ export default function NewTeamForm({
     setBusy(true);
     setError(null);
     try {
-      const team = await api<NewTeam>("/me/new-team", { method: editing ? "PATCH" : "POST", body: formData(form, logo) });
+      const body = formData(form, logo);
+      if (!editing) body.set("players_agreed", "true");
+      const team = await api<NewTeam>("/me/new-team", { method: editing ? "PATCH" : "POST", body });
       onSaved(team);
     } catch (err) {
       if (err instanceof ApiError && err.data && typeof err.data === "object" && "players" in err.data) {
@@ -206,6 +208,12 @@ export default function NewTeamForm({
         {check?.roster && <p className="mt-2 text-xs text-bad">{check.roster}</p>}
       </div>
 
+      {!editing && (
+        <label className="flex items-start gap-2">
+          <input type="checkbox" required className="mt-0.5 h-4 w-4 accent-[var(--lion)]" />
+          <span>Every player I&apos;m adding has agreed to join this team and to their Free Fire UID being used for TDL stats.</span>
+        </label>
+      )}
       {error && <p className="border-l-[3px] border-bad bg-panel-2 px-3 py-2 text-bad">{error}</p>}
       <div className="flex flex-wrap gap-2">
         <button type="submit" className="btn btn-primary px-5 py-2" disabled={busy}>
