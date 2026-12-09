@@ -16,10 +16,11 @@
   --panel-3: #232327;
   --line: #2a2a2e;
   --line-soft: #1f1f23; /* row hairlines */
+  --line-strong: #6b675f; /* form field edges: 3:1 so fields can be found */
   --text: #f2f0ea; /* 17.4:1 on base */
   --text-2: #c9c5bb; /* secondary */
   --muted: #a19d93; /* 7.1:1 on base */
-  --dim: #77736b; /* disabled */
+  --dim: #8f8a81; /* disabled, placeholders: 4.5:1 even on raised panels */
 
   /* primary: molten gold, pulled from the logo's rising bars. --accent is the name components use. */
   --lion: #f5a524;
@@ -86,6 +87,7 @@
   --color-panel-3: var(--panel-3);
   --color-line: var(--line);
   --color-line-soft: var(--line-soft);
+  --color-line-strong: var(--line-strong);
   --color-text: var(--text);
   --color-text-2: var(--text-2);
   --color-muted: var(--muted);
@@ -259,7 +261,7 @@ body {
 
   /* -- form fields -------------------------------------------------------------------------- */
   .input {
-    @apply min-h-12 w-full rounded-none border border-line bg-panel px-3.5 text-[15px] font-medium text-text outline-none transition-colors placeholder:text-dim focus:border-accent;
+    @apply min-h-12 w-full rounded-none border border-line-strong bg-panel px-3.5 text-[15px] font-medium text-text outline-none transition-colors placeholder:text-dim focus:border-accent;
   }
   textarea.input,
   select.input[multiple] {
@@ -634,4 +636,31 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .design-sparkle { animation: none; }
+}
+
+/* Anyone who asks their device for less motion gets (almost) none, everywhere. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* "Skip to content": hidden until a keyboard user tabs to it. */
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 100;
+  padding: 0.75rem 1rem;
+  background: var(--lion);
+  color: var(--lion-ink);
+  font-weight: 700;
+}
+.skip-link:focus {
+  top: 1rem;
 }

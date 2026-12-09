@@ -18,6 +18,7 @@ import Loading from "./Loading";
 import MatchMvp from "./MatchMvp";
 import MatchRatings from "./MatchRatings";
 import { TeamMark } from "./TeamBadge";
+import { rowKey } from "@/lib/a11y";
 
 /** One match (Figma "Match detail"): the Booyah team, headline numbers, the scoreboard (tap a team
  * for its players), the MVP, top-rated players and the kill list. */
@@ -135,7 +136,7 @@ export default function MatchView({ id }: { id: number }) {
             <tbody>
               {ordered.map((r) => (
                 <Fragment key={r.team.id}>
-                  <tr className="cursor-pointer" onClick={() => toggle(r.team.id)} aria-expanded={open.has(r.team.id)}>
+                  <tr className="cursor-pointer" tabIndex={0} onClick={() => toggle(r.team.id)} onKeyDown={(e) => rowKey(e, () => toggle(r.team.id))} aria-expanded={open.has(r.team.id)}>
                     <td>
                       <span className={`font-display text-[28px] leading-none font-black ${r.placement === 1 ? "text-accent" : ""}`}>
                         {String(r.placement).padStart(2, "0")}
