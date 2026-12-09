@@ -29,11 +29,11 @@ export default function LoginForm({ next }: { next: string | null }) {
   return (
     <form action={submit} className="mt-8 space-y-4">
       <label className="block text-sm">
-        <span className="text-muted">Email</span>
+        <span className="label">Email</span>
         <input name="email" type="email" autoComplete="email" required className="input mt-1" />
       </label>
       <label className="block text-sm">
-        <span className="text-muted">Password</span>
+        <span className="label">Password</span>
         <input
           name="password"
           type="password"
@@ -42,7 +42,11 @@ export default function LoginForm({ next }: { next: string | null }) {
           className="input mt-1"
         />
       </label>
-      {error && <p className="text-sm text-bad">{error}</p>}
+      {error && (
+        <p className="border border-hot/50 bg-hot/10 px-3 py-2.5 text-sm text-hot-text" role="alert">
+          {error}
+        </p>
+      )}
       <button type="submit" disabled={busy} className="btn btn-primary w-full">
         {busy ? "Signing in..." : "Sign in"}
       </button>

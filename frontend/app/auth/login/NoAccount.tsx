@@ -8,7 +8,7 @@ import { useAuth } from "@/components/Auth";
 export default function NoAccount() {
   const { site } = useAuth();
   return (
-    <div className="mt-8 card p-4 text-sm text-muted">
+    <div className="mt-8 border-t border-line pt-5 text-sm text-muted">
       <p className="font-semibold text-text">No account yet?</p>
       {site.signup && (
         <p className="mt-1">

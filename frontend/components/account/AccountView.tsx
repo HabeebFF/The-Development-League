@@ -57,8 +57,8 @@ export default function AccountView() {
 
   return (
     <div className="space-y-4">
-      <div className="card p-4">
-        <div className="flex items-center gap-3">
+      <div className="card card-rule p-5">
+        <div className="flex items-center gap-4">
           <PlayerAvatar
             src={player?.photo}
             name={me.display_name || me.email}
@@ -66,19 +66,19 @@ export default function AccountView() {
           />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-display text-2xl uppercase">
+              <h2 className="font-display text-4xl leading-none font-black break-all uppercase">
                 {me.display_name || me.email}
               </h2>
               {isStaff ? (
-                <span className="chip">League staff</span>
+                <span className="tag tag-neutral">League staff</span>
               ) : player ? (
-                <span className="chip border-ok/60 text-ok">
+                <span className="tag tag-gold">
                   Player · {player.display_name}
                 </span>
               ) : me.pending_uid_claim ? (
-                <span className="chip">Player · waiting for staff</span>
+                <span className="tag tag-neutral">Player · waiting for staff</span>
               ) : (
-                <span className="chip">Fan</span>
+                <span className="tag tag-neutral">Fan</span>
               )}
             </div>
             <p className="mt-1 text-sm text-muted">
@@ -89,7 +89,7 @@ export default function AccountView() {
         </div>
         {wallet.data && (
           <p className="mt-3 text-sm">
-            <span className="font-display text-xl text-accent">
+            <span className="font-display text-3xl leading-none font-black">
               {dc(wallet.data.balance)}
             </span>{" "}
             <Link href="/predict/wallet" className="text-muted underline">
@@ -107,10 +107,10 @@ export default function AccountView() {
         )}
         {player && (
           <div className="mt-4 flex flex-wrap gap-2">
-            <Link href="/cards" className="btn btn-primary px-4 py-1.5 text-xs">
+            <Link href="/cards" className="btn btn-primary btn-sm">
               See my cards
             </Link>
-            <Link href="/player-shop" className="btn px-4 py-1.5 text-xs">
+            <Link href="/player-shop" className="btn btn-outline btn-sm">
               Player shop
             </Link>
           </div>
@@ -132,15 +132,15 @@ export default function AccountView() {
       {!isStaff && <NewTeam compact />}
 
       {player ? (
-        <div className="card p-4 text-sm">
-          <p className="font-display text-lg uppercase">Wrong UID?</p>
+        <div className="card p-5 text-sm">
+          <p className="font-display text-2xl leading-none font-extrabold uppercase">Wrong UID?</p>
           <p className="mt-1 text-muted">
             Ask league staff to change it. Your DC stays either way.
           </p>
         </div>
       ) : me.pending_uid_claim ? (
-        <div className="card p-4 text-sm">
-          <p className="font-display text-lg uppercase">Waiting for staff</p>
+        <div className="card p-5 text-sm">
+          <p className="font-display text-2xl leading-none font-extrabold uppercase">Waiting for staff</p>
           <p className="mt-1 text-muted">
             Another account already has UID {me.pending_uid_claim}. League staff
             will check who it belongs to. Until then you can still look around
@@ -156,8 +156,8 @@ export default function AccountView() {
           />
         </div>
       ) : isStaff ? null : (
-        <div className="card border-accent/40 p-4 text-sm">
-          <p className="font-display text-xl uppercase">
+        <div className="card card-rule p-5 text-sm">
+          <p className="font-display text-2xl leading-none font-extrabold uppercase">
             Do you play in the league?
           </p>
           <p className="mt-1 text-muted">
@@ -219,13 +219,13 @@ function DisplayName({
   }
 
   return (
-    <div className="card p-4 text-sm">
+    <div className="card p-5 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-display text-lg uppercase">Display name</p>
+        <p className="font-display text-2xl leading-none font-extrabold uppercase">Display name</p>
         {!editing && (
           <button
             type="button"
-            className="btn px-4 py-1.5 text-xs"
+            className="btn btn-outline btn-sm"
             disabled={!!waitUntil}
             onClick={() => {
               setName(current);
@@ -270,7 +270,7 @@ function DisplayName({
           <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="submit"
-              className="btn btn-primary px-4 py-1.5 text-xs"
+              className="btn btn-primary btn-sm"
               disabled={
                 busy || name.trim().length < 2 || name.trim() === current
               }
@@ -279,7 +279,7 @@ function DisplayName({
             </button>
             <button
               type="button"
-              className="btn px-4 py-1.5 text-xs"
+              className="btn btn-outline btn-sm"
               disabled={busy}
               onClick={() => setEditing(false)}
             >
@@ -346,17 +346,17 @@ function LinkUid({
     const p = preview.player;
     return (
       <div className="mt-4 border-t border-line pt-4">
-        <p className="eyebrow">Is this you?</p>
+        <p className="kicker">Is this you?</p>
         <p className="mt-1 font-display text-lg">UID {preview.game_uid}</p>
         {p ? (
           <div className="mt-2 flex items-center gap-3 bg-panel-2 p-3">
             {p.overall != null && (
-              <span className="flex h-14 w-11 shrink-0 items-center justify-center bg-[linear-gradient(160deg,var(--gold-hi),var(--lion-deep))] font-display text-lg text-[var(--lion-ink)] [clip-path:polygon(0_0,100%_0,100%_85%,50%_100%,0_85%)]">
+              <span className="flex h-14 w-11 shrink-0 items-center justify-center bg-accent font-display text-2xl font-black text-accent-ink">
                 {p.overall}
               </span>
             )}
             <div>
-              <p className="font-display text-xl uppercase">{p.name}</p>
+              <p className="font-display text-2xl leading-none font-extrabold uppercase">{p.name}</p>
               <p className="text-xs text-muted">
                 {[
                   p.team?.name ?? "No team yet",
@@ -423,7 +423,7 @@ function LinkUid({
         <div className="mt-3 flex flex-wrap gap-2">
           <button
             type="button"
-            className="btn btn-primary px-4 py-1.5 text-xs"
+            className="btn btn-primary btn-sm"
             disabled={busy}
             onClick={link}
           >
@@ -431,7 +431,7 @@ function LinkUid({
           </button>
           <button
             type="button"
-            className="btn px-4 py-1.5 text-xs"
+            className="btn btn-outline btn-sm"
             disabled={busy}
             onClick={() => setPreview(null)}
           >
@@ -460,7 +460,7 @@ function LinkUid({
       {error && <p className="mt-2 text-xs text-bad">{error}</p>}
       <button
         type="submit"
-        className="btn btn-primary mt-3 px-4 py-1.5 text-xs"
+        className="btn btn-primary btn-sm mt-3"
         disabled={busy || !uid}
       >
         {busy ? "Checking…" : "Find my player"}

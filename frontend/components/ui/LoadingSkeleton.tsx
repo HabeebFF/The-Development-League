@@ -1,21 +1,21 @@
-import LionMark from "./LionMark";
+import { TdlMark } from "./TdlLogo";
 
-/** A shimmering slanted placeholder block. */
+/** A shimmering square placeholder block. */
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <div className={`skeleton ${className}`} style={{ clipPath: "polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%)" }} aria-hidden />;
+  return <div className={`skeleton ${className}`} aria-hidden />;
 }
 
-/** The lion breathing next to what is loading. */
+/** The TDL mark breathing next to what is loading (the name stays for its callers). */
 export function LionLoader({ label = "Loading" }: { label?: string }) {
   return (
-    <span className="flex items-center gap-3 font-display text-sm font-bold tracking-[0.2em] text-muted uppercase">
-      <LionMark className="lion-breathe h-8 w-8" />
+    <span className="flex items-center gap-3 font-mono text-[11px] tracking-[0.14em] text-muted uppercase">
+      <TdlMark className="lion-breathe h-6 w-auto" />
       {label}
     </span>
   );
 }
 
-/** Placeholder rows shaped like a table or list, under the breathing lion. */
+/** Placeholder rows shaped like a table or list, under the loading mark. */
 export default function LoadingSkeleton({ count = 5, className = "h-12", label }: { count?: number; className?: string; label?: string }) {
   return (
     <div className="space-y-2" role="status" aria-label={label ?? "Loading"}>

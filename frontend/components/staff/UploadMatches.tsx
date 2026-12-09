@@ -506,21 +506,21 @@ export default function UploadMatches() {
   const elapsed = p ? Math.max(0, Math.round((now - p.samples[0][0]) / 1000)) : 0;
 
   return (
-    <section className="mx-auto max-w-4xl px-4 py-10">
-      <Link href="/staff" className="text-xs text-muted hover:text-text">
-        &larr; Staff
+    <section className="mx-auto max-w-4xl px-4 pt-6 pb-10 sm:pt-16">
+      <Link href="/staff" className="font-mono text-[11px] tracking-[0.14em] text-hot-text uppercase hover:underline">
+        Staff only &middot; &larr; Staff
       </Link>
-      <h1 className="mt-2 font-display text-5xl leading-none font-extrabold uppercase">
-        Upload matches
+      <h1 className="mt-2 font-display text-[56px] leading-[0.88] font-black uppercase sm:text-[104px]">
+        Upload match logs
       </h1>
       {error && (
-        <p className="mt-4 border border-bad/40 bg-bad/10 p-3 text-sm text-bad">
+        <p className="mt-4 border border-hot/50 bg-hot/10 p-3 text-sm text-hot-text">
           {error}
         </p>
       )}
 
       {skippedFiles.length > 0 && step !== "uploading" && (
-        <div className="mt-4 border border-accent/40 bg-accent/10 p-3 text-sm">
+        <div className="card card-rule mt-4 p-4 text-sm">
           <p className="font-semibold">
             {skippedFiles.length}{" "}
             {skippedFiles.length === 1 ? "file was" : "files were"} skipped.
@@ -627,7 +627,7 @@ export default function UploadMatches() {
                 />
               </label>
             )}
-            <label className="btn cursor-pointer">
+            <label className="btn btn-outline cursor-pointer">
               Choose files
               <input
                 type="file"
@@ -645,7 +645,7 @@ export default function UploadMatches() {
           )}
           {perDay.size > 0 && (
             <div>
-              <h2 className="text-sm font-semibold text-muted uppercase">
+              <h2 className="font-mono text-[11px] tracking-[0.14em] text-muted uppercase">
                 Which days?
               </h2>
               <p className="mt-1 text-xs text-muted">
@@ -709,7 +709,7 @@ export default function UploadMatches() {
               className="h-full bg-accent transition-[width] duration-500"
               style={{ width: `${step === "reading" ? 100 : pct}%` }}
             />
-            <div className="absolute inset-0 animate-[shimmer_1.6s_linear_infinite] bg-[linear-gradient(100deg,transparent_30%,rgb(255_255_255/0.18)_50%,transparent_70%)] bg-[length:200%_100%]" />
+            
           </div>
           <p className="mt-2 text-xs text-muted">
             {step === "reading"
@@ -720,7 +720,7 @@ export default function UploadMatches() {
             {rate ? ` · ${formatBytes(rate)}/s` : ""} · {elapsed} s
           </p>
           {step === "uploading" && p.send.note && p.send.active.length > 0 && (
-            <p className="mt-1 text-xs text-accent-2">{p.send.note}</p>
+            <p className="mt-1 text-xs text-accent">{p.send.note}</p>
           )}
           {p.already > 0 && (
             <p className="mt-1 text-xs text-muted">
@@ -730,7 +730,7 @@ export default function UploadMatches() {
             </p>
           )}
           {p.send.skipped.length > 0 && (
-            <p className="mt-1 text-xs text-accent-2">
+            <p className="mt-1 text-xs text-accent">
               Skipped so far: {p.send.skipped.map((f) => f.name).join(", ")}
             </p>
           )}
@@ -779,7 +779,7 @@ export default function UploadMatches() {
                   className={`space-y-3 ${session.league ? "" : "opacity-80"}`}
                 >
                   <div
-                    className={`card p-4 ${session.league ? "border-accent/40" : ""}`}
+                    className={`card p-4 sm:p-5 ${session.league ? "card-rule" : ""}`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h2 className="font-display text-2xl leading-none uppercase">
@@ -812,7 +812,7 @@ export default function UploadMatches() {
                         Add this session
                       </label>
                     </div>
-                    <h3 className="mt-3 text-sm font-semibold text-muted uppercase">
+                    <h3 className="mt-4 font-mono text-[11px] tracking-[0.14em] text-muted uppercase">
                       Match day
                     </h3>
                     <select
@@ -961,7 +961,7 @@ export default function UploadMatches() {
                             {m.warnings.map((w) => (
                               <p
                                 key={w}
-                                className="mt-0.5 text-xs text-accent-2"
+                                className="mt-0.5 text-xs text-accent"
                               >
                                 {w}
                               </p>

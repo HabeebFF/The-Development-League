@@ -133,7 +133,7 @@ export default function AcceptInvite({ token }: { token: string }) {
         </p>
         <form action={signInAndAccept} className="mt-4 space-y-4">
           <label className="block text-sm">
-            <span className="text-muted">Password</span>
+            <span className="label">Password</span>
             <input name="password" type="password" autoComplete="current-password" required className="input mt-1" />
           </label>
           {error && <p className="text-sm text-bad">{error}</p>}
@@ -158,15 +158,15 @@ export default function AcceptInvite({ token }: { token: string }) {
       </div>
       <form action={accept} className="mt-6 space-y-4">
         <label className="block text-sm">
-          <span className="text-muted">Email</span>
+          <span className="label">Email</span>
           <input value={info.email} readOnly className="input mt-1 opacity-70" />
         </label>
         <label className="block text-sm">
-          <span className="text-muted">Your name (as your team knows you)</span>
+          <span className="label">Your name (as your team knows you)</span>
           <input name="display_name" maxLength={80} autoComplete="nickname" className="input mt-1" />
         </label>
         <label className="block text-sm">
-          <span className="text-muted">Create a password (at least 8 characters)</span>
+          <span className="label">Create a password (at least 8 characters)</span>
           <input name="password" type="password" autoComplete="new-password" required minLength={8} className="input mt-1" />
         </label>
         {error && <p className="text-sm text-bad">{error}</p>}
