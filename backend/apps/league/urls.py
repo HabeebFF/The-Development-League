@@ -55,6 +55,11 @@ urlpatterns = [
     path("me/card", photo_requests.MyCardView.as_view(), name="my-card"),
     path("me/card/photo", photo_requests.MyPhotoView.as_view(), name="my-card-photo"),
     path(
+        "me/card/photo/current",
+        photo_requests.MyCurrentPhotoView.as_view(),
+        name="my-card-photo-current",
+    ),
+    path(
         "photo-requests/<int:pk>/image",
         photo_requests.PhotoRequestImageView.as_view(),
         name="photo-request-image",

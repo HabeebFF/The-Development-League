@@ -16,6 +16,7 @@ import MatchEarnings from "../dc/MatchEarnings";
 import CardPhoto from "./CardPhoto";
 import JoinTeam from "./JoinTeam";
 import NewTeam from "./NewTeam";
+import YourData from "./YourData";
 
 const dc = (n: number) => `${n.toLocaleString("en-GB")} DC`;
 const ROLE: Record<string, string> = {
@@ -173,6 +174,7 @@ export default function AccountView() {
           />
         </div>
       )}
+      <YourData />
     </div>
   );
 }

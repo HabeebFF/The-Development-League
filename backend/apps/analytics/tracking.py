@@ -176,6 +176,9 @@ def record(request, path: str, referrer: str = "", ref: str = "") -> PageView | 
     path = clean_path(path)
     if path is None or is_bot(ua):
         return None
+    user = request.user if request.user and request.user.is_authenticated else None
+    if user is not None and not user.analytics_named:
+        user = None  # they asked to be counted anonymously
     return PageView.objects.create(
         path=path,
         visitor=visitor_code(client_ip(request), ua, timezone.localdate(timezone=_league_tz())),
@@ -183,7 +186,7 @@ def record(request, path: str, referrer: str = "", ref: str = "") -> PageView | 
         device=device(ua),
         browser=browser(ua),
         os=operating_system(ua),
-        user=request.user if request.user and request.user.is_authenticated else None,
+        user=user,
         audience=audience(request.user),
     )
 

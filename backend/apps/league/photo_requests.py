@@ -145,6 +145,22 @@ class MyPhotoView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+class MyCurrentPhotoView(APIView):
+    """DELETE: take my approved photo off my card and profile (the card shows no photo)."""
+
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request):
+        player = _my_player(request)
+        if player is None or not (player.photo or player.photo_cutout):
+            raise Http404
+        for f in (player.photo, player.photo_cutout):
+            if f:
+                f.delete(save=False)
+        player.save(update_fields=["photo", "photo_cutout"])
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
 def _withdraw(player: Player) -> bool:
     """Take back the player's request still waiting, if any (its picture goes too)."""
     found = False

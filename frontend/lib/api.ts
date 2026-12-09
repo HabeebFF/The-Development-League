@@ -105,6 +105,8 @@ export type Me = {
   is_adult: boolean;
   /** Must tell us their age and accept the current Terms before carrying on. */
   needs_consent: boolean;
+  /** Off: their visits are counted anonymously (My account > Your data). */
+  analytics_named: boolean;
 };
 
 /** GET /me/link-uid?uid=: who a game UID is, and what linking to it would do. */

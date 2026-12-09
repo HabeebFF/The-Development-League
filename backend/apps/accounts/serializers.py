@@ -58,6 +58,7 @@ class MeSerializer(serializers.ModelSerializer):
             "age_group",
             "is_adult",
             "needs_consent",
+            "analytics_named",
         ]
         read_only_fields = ["id", "email", "age_group"]
 
