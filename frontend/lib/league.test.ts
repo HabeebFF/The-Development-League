@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { currentSeason, dayName, latestPlayed, mapName, ordinal, overallMovement, matchCardData, plural, standingsTiles, teamTag, updatedAt, type StandingRow } from "./league.ts";
+import { currentSeason, dayName, latestPlayed, mapName, ordinal, overallMovement, formBarHeight, matchCardData, plural, standingsTiles, teamsByRank, teamTag, updatedAt, type StandingRow } from "./league.ts";
 
 const season = (id: number, is_active: boolean) => ({ id, name: `S${id}`, slug: `s${id}`, starts_on: null, ends_on: null, is_active });
 
@@ -95,4 +95,20 @@ test("a match card shows the top three by placement and the MVP", () => {
   assert.deepEqual(card.teams.map((t) => t.name), ["SLF", "CLIQ", "NOOBZ"]);
   assert.deepEqual(card.mvp, { name: "RAGNAR", kills: 9, damage: 1842 });
   assert.equal(matchCardData({ results: [] }).mvp, null);
+});
+
+test("teams page: ranked teams first in table order, then the rest by name, with search", () => {
+  const t = (id: number, name: string, tag = "") => ({ id, name, tag });
+  const teams = [t(1, "Zeta"), t(2, "Alpha"), t(3, "SLF Esports", "SLF"), t(4, "Beta")];
+  const table = [{ rank: 1, team: { id: 3 } }, { rank: 2, team: { id: 1 } }] as unknown as StandingRow[];
+  assert.deepEqual(teamsByRank(teams, table).map((r) => r.team.id), [3, 1, 2, 4]);
+  assert.deepEqual(teamsByRank(teams, table, "s l f").map((r) => r.team.id), [3]);
+  assert.equal(teamsByRank(teams, table)[2].row, null);
+});
+
+test("form bars: Booyah full height, lower places shorter, never below a stub", () => {
+  assert.equal(formBarHeight(1), 100);
+  assert.equal(formBarHeight(4), 76);
+  assert.equal(formBarHeight(12), 16);
+  assert.equal(formBarHeight(30), 16);
 });

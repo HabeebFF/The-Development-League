@@ -61,7 +61,40 @@ export type PlayerRatings = {
   week: { rating: number; band: Band; matches: number } | null;
   month: { rating: number; band: Band; matches: number } | null;
   all: { rating: number; matches: number } | null;
+  /** The last 12 rated matches, oldest first. */
+  recent: PlayerMatch[];
+  /** Best maps by average rating (two or more matches where possible). */
+  maps: { map: string; name: string; played: number; kills_per_match: number; rating: number }[];
 };
+
+export type PlayerMatch = {
+  match: number;
+  label: string;
+  map: string | null;
+  placement: number | null;
+  kills: number;
+  damage: number | null;
+  rating: number;
+};
+
+/** The numbers over a player's recent matches: kills, kills and damage per match, Booyahs.
+ * Damage is averaged over the matches that have it (uploads without a replay don't). */
+export function recentTotals(recent: PlayerMatch[]) {
+  const kills = recent.reduce((n, r) => n + r.kills, 0);
+  const withDamage = recent.filter((r) => r.damage != null);
+  return {
+    matches: recent.length,
+    kills,
+    kpm: recent.length ? Math.round((kills / recent.length) * 10) / 10 : null,
+    damage: withDamage.length ? Math.round(withDamage.reduce((n, r) => n + (r.damage ?? 0), 0) / withDamage.length) : null,
+    booyahs: recent.filter((r) => r.placement === 1).length,
+  };
+}
+
+/** A rating trend bar: gold at 9+, light at 7+, dark below. */
+export function trendTone(rating: number): "gold" | "light" | "dark" {
+  return rating >= 9 ? "gold" : rating >= 7 ? "light" : "dark";
+}
 
 /** Badge colours: red under 6, orange 6s, green 7s, blue 8s, gold 9 and up. */
 export const BAND_CLASSES: Record<Band, string> = {

@@ -168,6 +168,11 @@ def test_player_history(lg):
 
     hist = ratings.for_player(lg.p["RUSH"])
     assert [d["date"] for d in hist["days"]] == [WEEK_A, WEEK_A + dt.timedelta(days=1)]
+    assert len(hist["recent"]) == 3 and all(r["rating"] for r in hist["recent"])
+    assert hist["recent"][0]["placement"] is not None and hist["recent"][-1]["label"].startswith(
+        "Day "
+    )
+    assert hist["maps"] == []  # the test matches have no map
     assert hist["days"][0]["matches"] == 2 and hist["all"]["matches"] == 3
     if timezone.localdate() - WEEK_A > dt.timedelta(days=30):
         assert hist["month"] is None

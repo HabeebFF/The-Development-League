@@ -20,9 +20,7 @@ const FIRST = 15; // rows shown before "Show all"
 /** The Player of the Day (or Session): big, on top of the table. */
 export function StarPlayer({ row, label }: { row: RatingRow; label: string }) {
   return (
-    <div className="card relative overflow-hidden border-t-4 border-lion p-5 sm:p-6">
-      <div className="hex-grid pointer-events-none absolute inset-0 opacity-60" />
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgb(245_165_36/0.22),transparent_60%)]" />
+    <div className="card card-rule relative overflow-hidden p-5 sm:p-6">
       <div className="relative flex items-center gap-4">
         {row.team && (
           <span className="hidden sm:block">
@@ -30,7 +28,7 @@ export function StarPlayer({ row, label }: { row: RatingRow; label: string }) {
           </span>
         )}
         <div className="min-w-0 flex-1">
-          <p className="eyebrow text-accent-2">★ {label}</p>
+          <p className="kicker">{label}</p>
           <p className="mt-1 truncate font-display text-3xl font-black uppercase sm:text-5xl">{row.player}</p>
           <p className="mt-1 text-sm text-muted">
             {[row.team?.name, matchCount(row.matches), plural(row.kills, "kill"), `best ${row.best.toFixed(1)}`]
@@ -59,7 +57,7 @@ export default function RatingTable({ board, limit, query = "" }: { board: Ratin
   const cell = "px-2 py-2 text-right tabular-nums";
   return (
     <>
-      <div className="card overflow-x-auto">
+      <div className="overflow-x-auto">
         <table className="table">
           <thead>
             <tr>
@@ -74,7 +72,7 @@ export default function RatingTable({ board, limit, query = "" }: { board: Ratin
             {rows.map((p) => (
               <Fragment key={p.player_id}>
                 <tr
-                  className={`cursor-pointer ${p.star ? "bg-[linear-gradient(90deg,rgb(246_197_68/0.14),transparent_60%)]" : ""}`}
+                  className={`cursor-pointer ${p.star ? "bg-panel" : ""}`}
                   onClick={() => setOpen(open === p.player_id ? null : p.player_id)}
                   aria-expanded={open === p.player_id}
                 >
@@ -88,7 +86,7 @@ export default function RatingTable({ board, limit, query = "" }: { board: Ratin
                         <span className="flex min-w-0 items-center">
                           <span className={`block truncate font-display text-base font-extrabold uppercase ${aura(auras, p.player_id).className}`} style={aura(auras, p.player_id).style ?? nameColour(live, p.player_id)}>
                             {p.player}
-                            {p.star && <span className="ml-1.5 text-accent-2" title="Player of the Day">★</span>}
+                            {p.star && <span className="tag tag-gold ml-2" title="Player of the Day">POTD</span>}
                           </span>
                           <DcBadge playerId={p.player_id} />
                         </span>
@@ -117,7 +115,7 @@ export default function RatingTable({ board, limit, query = "" }: { board: Ratin
                           <Link
                             key={r.match}
                             href={`/matches/${r.match}`}
-                            className="flex items-center gap-2 rounded-sm border border-line px-2 py-1 text-xs hover:border-accent"
+                            className="flex items-center gap-2 border border-line px-2 py-1 text-xs hover:border-accent"
                             title={r.session}
                           >
                             <span className="text-muted">{r.label}</span>
@@ -137,7 +135,7 @@ export default function RatingTable({ board, limit, query = "" }: { board: Ratin
         <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted">
           <span>
             {searching && `${plural(found.length, "player")} found · `}
-            The average of each player&apos;s match ratings. Tap a player for every match. The top player (★) needs {matchCount(board.need)}.
+            The average of each player&apos;s match ratings. Tap a player for every match. Player of the Day (POTD) needs {matchCount(board.need)}.
           </span>
           {!searching && board.players.length > FIRST && (
             <button className="ml-auto text-accent hover:underline" onClick={() => setAll((a) => !a)}>

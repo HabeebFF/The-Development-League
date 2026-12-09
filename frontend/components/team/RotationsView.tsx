@@ -214,15 +214,15 @@ export default function RotationsView({
 
   return (
     <div className="flex h-[calc(100dvh-var(--header-h)-var(--bottom-nav-h))] flex-col lg:flex-row">
-      <aside className="flex shrink-0 gap-1 overflow-x-auto border-b border-line p-2 lg:w-64 lg:flex-col lg:overflow-y-auto lg:border-r lg:border-b-0">
-        <Link href={backHref} className="hidden px-2 pb-1 text-xs text-muted hover:text-text lg:block">
-          &larr; Matches
+      <aside className="flex shrink-0 gap-1 overflow-x-auto border-b border-line p-2 lg:w-80 lg:flex-col lg:gap-0 lg:overflow-y-auto lg:border-r lg:border-b-0 lg:p-6">
+        <Link href={backHref} className="kicker hidden hover:underline lg:block">
+          &larr; Match
         </Link>
-        <p className="hidden px-2 pb-1 text-xs text-muted lg:block">
-          Click a team to see its route. Shift-click to compare teams.
-        </p>
+        <h1 className="mt-2 hidden font-display text-6xl leading-[0.9] font-black uppercase lg:block">Rotations</h1>
+        <p className="mt-3 mb-5 hidden text-[13px] text-muted lg:block">Click a team to see its route. Shift-click to compare teams.</p>
+        <p className="mb-2 hidden font-mono text-[11px] tracking-[0.14em] text-muted uppercase lg:block">Teams</p>
         <button
-          className="btn shrink-0 px-2 py-1 text-xs"
+          className="btn btn-sm btn-outline shrink-0 lg:mb-2"
           onClick={() => {
             setHighlight(null);
             setChosen(new Set(rotations.map((r) => r.team.slug)));
@@ -234,13 +234,14 @@ export default function RotationsView({
           <button
             key={r.team.slug}
             onClick={(e) => pick(r.team.slug, e.shiftKey)}
-            className={`flex shrink-0 items-center gap-2 px-2 py-1.5 text-left text-sm ${
-              chosen.has(r.team.slug) ? "bg-panel-2" : "text-muted hover:bg-panel"
+            aria-pressed={chosen.has(r.team.slug)}
+            className={`flex min-h-11 shrink-0 items-center gap-3 px-2 text-left text-[15px] lg:border-b lg:border-line ${
+              chosen.has(r.team.slug) ? "bg-panel-2 font-semibold text-text" : "text-muted hover:bg-panel"
             }`}
           >
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: colors[r.team.slug] }} />
+            <span className="h-[3px] w-4 shrink-0" style={{ background: colors[r.team.slug] }} />
             <span className="flex-1 truncate">{r.team.name}</span>
-            {r.placement != null && <span className="text-xs text-muted">#{r.placement}</span>}
+            {r.placement != null && <span className="font-mono text-[11px] text-muted">#{r.placement}</span>}
           </button>
         ))}
       </aside>
@@ -371,39 +372,47 @@ export default function RotationsView({
           }}
         </MapCanvas>
 
-        <div className="flex flex-wrap items-center gap-2 border-t border-line p-2 sm:gap-3 sm:p-3">
+        <div className="flex flex-wrap items-center gap-2 border-t border-line p-2 sm:gap-3 sm:p-4">
           {canPlay && (
             <>
-              <button className="btn min-w-16 px-3 py-1.5" onClick={togglePlay}>
-                {playing ? "Pause" : t >= end ? "Play" : "Resume"}
+              <button className="flex h-12 w-12 shrink-0 items-center justify-center bg-accent text-accent-ink" onClick={togglePlay} aria-label={playing ? "Pause" : t >= end ? "Play" : "Resume"}>
+                {playing ? (
+                  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden>
+                    <rect x="6" y="5" width="4" height="14" />
+                    <rect x="14" y="5" width="4" height="14" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                    <path d="M8 5v14l11-7z" />
+                  </svg>
+                )}
               </button>
-              <span className="text-sm whitespace-nowrap tabular-nums">
+              <span className="font-mono text-[13px] whitespace-nowrap tabular-nums">
                 {clock(t)} / {clock(end)}
               </span>
               <input
                 type="range"
                 aria-label="Match time"
-                className="min-w-32 flex-1 accent-[var(--color-accent,#ff2e63)]"
+                className="min-w-32 flex-1 accent-[var(--lion)]"
                 min={start}
                 max={end}
                 step={0.5}
                 value={t}
                 onChange={(e) => setT(Math.min(end, Math.max(start, Number(e.target.value))))}
               />
-              <div className="flex gap-1">
+              <div className="segmented" role="group" aria-label="Speed">
                 {SPEEDS.map((s) => (
-                  <button key={s} className={`btn px-2 py-1 text-xs ${s === speed ? "ring-1 ring-accent" : ""}`} onClick={() => setSpeed(s)}>
+                  <button key={s} aria-pressed={s === speed} className="px-3!" onClick={() => setSpeed(s)}>
                     {s}x
                   </button>
                 ))}
               </div>
             </>
           )}
-          <div className="flex gap-1" role="group" aria-label="Lines to show">
+          <div className="segmented" role="group" aria-label="Lines to show">
             {MODES.map((m) => (
               <button
                 key={m.mode}
-                className={`btn px-2 py-1 text-xs ${m.mode === mode ? "ring-1 ring-accent text-white" : "text-muted"}`}
                 onClick={() => setMode(m.mode)}
                 aria-pressed={m.mode === mode}
               >
@@ -428,15 +437,16 @@ export default function RotationsView({
       </div>
 
       {single && (
-        <aside className="max-h-[35dvh] shrink-0 overflow-y-auto border-t border-line p-3 text-sm lg:max-h-none lg:w-72 lg:border-t-0 lg:border-l">
-          <h2 className="font-display text-xl uppercase">{single.team.name}</h2>
+        <aside className="max-h-[35dvh] shrink-0 overflow-y-auto border-t border-line p-4 text-sm lg:max-h-none lg:w-80 lg:border-t-0 lg:border-l">
+          <span className="tag tag-gold">Following {single.team.tag || single.team.name}</span>
+          <h2 className="mt-3 font-display text-3xl leading-none font-extrabold uppercase">{single.team.name}</h2>
           <p className="text-xs text-muted">
             {single.placement != null ? `#${single.placement} · ` : ""}
             {single.status === "CONFIRMED" ? "Checked by league staff" : "Worked out from the match logs"}
           </p>
           {(single.players ?? []).length > 0 && (
             <>
-              <h3 className="mt-3 text-xs font-semibold text-muted uppercase">Players</h3>
+              <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-muted uppercase">Players</h3>
               <p className="text-xs text-muted">Tap a name to highlight their path.</p>
               <ul className="mt-1 space-y-1">
                 {(single.players ?? []).map((p, i) => {
@@ -462,15 +472,15 @@ export default function RotationsView({
               </ul>
             </>
           )}
-          <h3 className="mt-3 text-xs font-semibold text-muted uppercase">Route</h3>
-          <ul className="mt-1 space-y-1">
+          <h3 className="mt-5 font-mono text-[11px] tracking-[0.14em] text-muted uppercase">Route</h3>
+          <ul className="mt-2 space-y-px">
             {single.points.map((p, i) => (
-              <li key={`${p.checkpoint}-${i}`} className="flex items-center gap-2 bg-panel px-2 py-1">
-                <span className="w-20 font-medium">{LABELS[p.checkpoint]}</span>
-                <span className="flex-1 truncate text-xs text-muted">
+              <li key={`${p.checkpoint}-${i}`} className="bg-panel px-3 py-2.5">
+                <span className="block font-mono text-[10px] tracking-[0.14em] text-muted uppercase">{LABELS[p.checkpoint]}</span>
+                <span className="block truncate font-display text-xl leading-tight font-extrabold uppercase">
                   {p.area ?? `${Math.round(p.x)}, ${Math.round(p.z)}`}
-                  {p.game_time_s != null && ` · ${clock(p.game_time_s)}`}
                 </span>
+                {p.game_time_s != null && <span className="block text-xs text-muted">{clock(p.game_time_s)}</span>}
               </li>
             ))}
           </ul>
