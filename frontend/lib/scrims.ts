@@ -290,3 +290,17 @@ export type CallOffPlan = {
     settled: number;
   }[];
 };
+
+/** The next session that hasn't started (and wasn't called off), across the nights shown. */
+export function nextSession(nights: Night[], now: Date = new Date()): ScrimSession | null {
+  const all = nights.flatMap((n) => n.sessions).filter((s) => !s.called_off && new Date(s.starts_at).getTime() > now.getTime());
+  all.sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  return all[0] ?? null;
+}
+
+/** Hours, minutes and seconds left until ``iso`` as two-digit strings (zeros once it's passed). */
+export function countdown(iso: string, now: Date = new Date()): { h: string; m: string; s: string } {
+  const left = Math.max(0, Math.floor((new Date(iso).getTime() - now.getTime()) / 1000));
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return { h: pad(Math.floor(left / 3600)), m: pad(Math.floor((left % 3600) / 60)), s: pad(left % 60) };
+}

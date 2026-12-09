@@ -168,3 +168,39 @@ export function overallMovement(overall: StandingRow[], latestDay: StandingRow[]
   const was = new Map(before.map((r, i) => [r.id, i + 1]));
   return new Map(overall.map((r) => [r.team.id, was.has(r.team.id) ? was.get(r.team.id)! - r.rank : null]));
 }
+
+/** The short tag shown on a team plate: the team's tag, or the first letters of its name (max 4). */
+export function teamTag(team: { tag?: string | null; name: string }): string {
+  return (team.tag || team.name.replace(/[^\p{L}\p{N}]/gu, "")).slice(0, 4).toUpperCase();
+}
+
+/** "Updated 11:58 PM WAT": when a table last changed, in Lagos time. */
+export function updatedAt(iso: string | null): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Africa/Lagos" });
+  return `Updated ${time} WAT`;
+}
+
+/** The three header tiles on Standings: who leads, the most kills, and match days played. */
+export function standingsTiles(table: StandingRow[], daysPlayed: number) {
+  const leader = table[0] ?? null;
+  const killer = table.reduce<StandingRow | null>((best, r) => (!best || r.kills > best.kills ? r : best), null);
+  return {
+    leader: leader && { tag: teamTag(leader.team), points: leader.total_points, gap: table[1] ? leader.total_points - table[1].total_points : null },
+    kills: killer && { kills: killer.kills, team: killer.team.name },
+    days: daysPlayed,
+  };
+}
+
+/** A finished match as the match card shows it: the top three teams and the MVP from the results. */
+export function matchCardData(m: Pick<MatchDetail, "results">) {
+  const ordered = [...m.results].sort((a, b) => a.placement - b.placement);
+  const teams = ordered.slice(0, 3).map((r) => ({ name: r.team.name, tag: r.team.tag, kills: r.kills, points: r.total_points }));
+  let mvp: { name: string; kills: number; damage: number | null } | null = null;
+  for (const r of ordered)
+    for (const p of r.players)
+      if (p.is_mvp) mvp = { name: p.display_name, kills: p.kills, damage: p.damage_dealt };
+  return { teams, mvp };
+}

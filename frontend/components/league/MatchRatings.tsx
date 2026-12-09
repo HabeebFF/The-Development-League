@@ -17,7 +17,7 @@ export default function MatchRatings({ data }: { data: Data }) {
   const rows = all ? data.players : data.players.slice(0, FIRST);
   return (
     <>
-      <div className="card overflow-x-auto">
+      <div className="overflow-x-auto">
         <table className="table">
           <tbody>
             {rows.map((p, i) => {
@@ -25,7 +25,7 @@ export default function MatchRatings({ data }: { data: Data }) {
               return (
                 <Fragment key={p.player_id}>
                   <tr className="cursor-pointer" onClick={() => setOpen(open === p.player_id ? null : p.player_id)} aria-expanded={open === p.player_id}>
-                    <td className={`w-10 px-2 py-2.5 font-display text-lg ${i < 3 ? "text-accent-2" : "text-muted"}`}>{i + 1}</td>
+                    <td className={`w-10 px-2 py-2.5 font-display text-[22px] font-black ${i === 0 ? "text-accent" : ""}`}>{i + 1}</td>
                     <td className="max-w-[13rem] px-2 py-2 sm:max-w-none">
                       <span className="flex min-w-0 items-center gap-2.5">
                         {p.team && <TeamMark team={p.team} />}
@@ -42,7 +42,7 @@ export default function MatchRatings({ data }: { data: Data }) {
                     </td>
                   </tr>
                   {open === p.player_id && (
-                    <tr className="bg-bg/50">
+                    <tr className="bg-panel">
                       <td />
                       <td colSpan={2} className="px-2 py-2.5">
                         <ul className="max-w-sm space-y-1 text-xs">

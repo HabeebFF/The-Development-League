@@ -3,6 +3,8 @@ import { test } from "node:test";
 
 import {
   action,
+  countdown,
+  nextSession,
   actionLabel,
   actions,
   clock,
@@ -147,4 +149,18 @@ test("the drawn maps read M1 to M5", async () => {
   const maps = ["Bermuda", "Kalahari"].map((name, i) => ({ id: i + 1, name, slug: name.toLowerCase() }));
   assert.deepEqual(mapLine({ maps }), ["M1 Bermuda", "M2 Kalahari"]);
   assert.deepEqual(mapLine({}), []);
+});
+
+test("the next session skips started and called-off ones", () => {
+  const s = (session: "8PM" | "10PM", starts_at: string, called_off = false) => ({ session, starts_at, called_off }) as never;
+  const now = new Date("2026-12-07T19:30:00Z");
+  const nights = [{ date: "2026-12-07", sessions: [s("8PM", "2026-12-07T19:00:00Z"), s("10PM", "2026-12-07T21:00:00Z", true)] }, { date: "2026-12-08", sessions: [s("8PM", "2026-12-08T19:00:00Z")] }];
+  assert.equal((nextSession(nights, now) as { starts_at: string } | null)?.starts_at, "2026-12-08T19:00:00Z");
+  assert.equal(nextSession([], now), null);
+});
+
+test("countdown pads hours, minutes and seconds and stops at zero", () => {
+  const now = new Date("2026-12-07T18:12:48Z");
+  assert.deepEqual(countdown("2026-12-07T20:00:00Z", now), { h: "01", m: "47", s: "12" });
+  assert.deepEqual(countdown("2026-12-07T18:00:00Z", now), { h: "00", m: "00", s: "00" });
 });

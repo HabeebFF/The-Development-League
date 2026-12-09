@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { currentSeason, dayName, latestPlayed, mapName, ordinal, overallMovement, plural, type StandingRow } from "./league.ts";
+import { currentSeason, dayName, latestPlayed, mapName, ordinal, overallMovement, matchCardData, plural, standingsTiles, teamTag, updatedAt, type StandingRow } from "./league.ts";
 
 const season = (id: number, is_active: boolean) => ({ id, name: `S${id}`, slug: `s${id}`, starts_on: null, ends_on: null, is_active });
 
@@ -62,4 +62,37 @@ test("overallMovement: no change is 0, a team new on the latest day is null", ()
   assert.equal(m.get(1), 0);
   assert.equal(m.get(2), 0);
   assert.equal(m.get(9), null);
+});
+
+test("a team plate shows its tag, or the first letters of its name", () => {
+  assert.equal(teamTag({ tag: "slf", name: "SLF Esports" }), "SLF");
+  assert.equal(teamTag({ tag: "", name: "V-ENT Esports" }), "VENT");
+  assert.equal(teamTag({ tag: null, name: "O33" }), "O33");
+});
+
+test("updated time is shown in Lagos time", () => {
+  assert.equal(updatedAt("2026-12-06T22:58:00Z"), "Updated 11:58 PM WAT");
+  assert.equal(updatedAt(null), null);
+  assert.equal(updatedAt("nonsense"), null);
+});
+
+test("standings tiles pick the leader, the most kills and the days played", () => {
+  const row = (rank: number, name: string, total: number, kills: number) =>
+    ({ rank, team: { id: rank, name, tag: "", slug: name, logo: null, primary_color: "" }, total_points: total, kills }) as unknown as StandingRow;
+  const t = standingsTiles([row(1, "SLF", 734, 300), row(2, "CLIQ", 697, 412)], 34);
+  assert.deepEqual(t.leader, { tag: "SLF", points: 734, gap: 37 });
+  assert.deepEqual(t.kills, { kills: 412, team: "CLIQ" });
+  assert.equal(t.days, 34);
+  assert.deepEqual(standingsTiles([], 0), { leader: null, kills: null, days: 0 });
+});
+
+test("a match card shows the top three by placement and the MVP", () => {
+  const team = (name: string) => ({ id: 1, name, tag: name.slice(0, 3), slug: name, logo: null, primary_color: "" });
+  const player = (name: string, kills: number, is_mvp = false) => ({ display_name: name, kills, is_mvp, damage_dealt: is_mvp ? 1842 : null });
+  const res = (placement: number, name: string, players: ReturnType<typeof player>[]) =>
+    ({ placement, team: team(name), kills: placement * 2, total_points: 30 - placement, players }) as never;
+  const card = matchCardData({ results: [res(3, "NOOBZ", []), res(1, "SLF", [player("RAGNAR", 9, true)]), res(2, "CLIQ", []), res(4, "SCK", [])] });
+  assert.deepEqual(card.teams.map((t) => t.name), ["SLF", "CLIQ", "NOOBZ"]);
+  assert.deepEqual(card.mvp, { name: "RAGNAR", kills: 9, damage: 1842 });
+  assert.equal(matchCardData({ results: [] }).mvp, null);
 });

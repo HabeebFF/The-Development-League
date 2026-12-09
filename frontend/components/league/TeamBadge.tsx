@@ -1,26 +1,23 @@
 import Link from "next/link";
 
-import type { TeamRef } from "@/lib/league";
+import { teamTag, type TeamRef } from "@/lib/league";
 
-const BOX = { sm: "h-7 w-7 text-[10px]", md: "h-10 w-10 text-xs", lg: "h-16 w-16 text-lg", xl: "h-24 w-24 text-2xl sm:h-28 sm:w-28" };
+const BOX = {
+  sm: "h-[26px] w-[38px] text-[11px]",
+  md: "h-7 w-10 text-[11px]",
+  lg: "h-12 w-16 text-base",
+  xl: "h-20 w-24 text-2xl sm:h-24 sm:w-28 sm:text-3xl",
+};
 
-/** A team's mark: its logo, or its tag on the team colour. */
-export function TeamMark({ team, size = "sm" }: { team: TeamRef; size?: keyof typeof BOX }) {
+/** A team's mark: its logo, or its tag on a square mono plate (the light plate for #1). */
+export function TeamMark({ team, size = "sm", lead = false }: { team: TeamRef; size?: keyof typeof BOX; lead?: boolean }) {
   const box = BOX[size];
   return team.logo ? (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={team.logo} alt="" className={`${box} shrink-0 object-contain`} loading="lazy" />
   ) : (
-    <span
-      className={`${box} flex shrink-0 items-center justify-center font-display font-black text-white`}
-      style={{
-        background: `linear-gradient(135deg, color-mix(in srgb, ${team.primary_color || "#3a4054"} 85%, white), color-mix(in srgb, ${team.primary_color || "#3a4054"} 60%, black))`,
-        // A crest: a hexagon shield in the team colour.
-        clipPath: "polygon(50% 0, 100% 18%, 100% 70%, 50% 100%, 0 70%, 0 18%)",
-        textShadow: "0 1px 2px rgb(0 0 0 / 0.5)",
-      }}
-    >
-      {(team.tag || team.name).slice(0, 4).toUpperCase()}
+    <span className={`plate ${box} ${lead ? "plate-1" : ""}`} aria-hidden>
+      {teamTag(team)}
     </span>
   );
 }

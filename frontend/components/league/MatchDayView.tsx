@@ -4,12 +4,12 @@ import Link from "next/link";
 
 import type { KillList } from "@/lib/kills";
 import { ratingsPath, type DayRatings } from "@/lib/ratings";
-import MatchCard from "@/components/ui/MatchCard";
 import { dayName, mapName, shortDate, type MatchDayDetail } from "@/lib/league";
 import { useApi } from "@/lib/useApi";
 
 import KillTable from "./KillTable";
 import Loading, { Skeleton } from "./Loading";
+import MatchResultCard from "./MatchResultCard";
 import PageHeader from "./PageHeader";
 import RatingTable, { StarPlayer } from "./RatingTable";
 import StandingsTable from "./StandingsTable";
@@ -33,21 +33,21 @@ export default function MatchDayView({ id }: { id: number }) {
         {[d.stage, d.group, shortDate(d.date)].filter(Boolean).join(" · ")}
       </PageHeader>
       <div className="mx-auto max-w-7xl px-4 py-8">
-        <Link href="/results" className="text-xs font-bold tracking-widest text-muted uppercase hover:text-accent">
+        <Link href="/results" className="text-[13px] font-semibold text-accent hover:text-accent-hot">
           &larr; All results
         </Link>
         <section className="mt-6">
           <h2 className="section-title">Matches</h2>
-          <ul className="stagger mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[...d.matches]
               .sort((a, b) => a.number - b.number)
               .map((m) => (
                 <li key={m.id}>
                   {m.played ? (
-                    <MatchCard href={`/matches/${m.id}`} map={m.map} label={`M${m.number}`} booyah={m.booyah?.name} />
+                    <MatchResultCard match={m} label={`${dayName(d)} · Match ${m.number}`} />
                   ) : (
-                    <div className="card p-3.5 text-sm text-muted">
-                      <span className="block font-display text-xl font-black text-text uppercase">{mapName(m.map)}</span>
+                    <div className="border-t-[3px] border-line bg-panel p-4 text-sm text-muted">
+                      <span className="block font-display text-[26px] font-extrabold text-text">{mapName(m.map)}</span>
                       M{m.number} · Not played yet
                     </div>
                   )}
@@ -55,17 +55,17 @@ export default function MatchDayView({ id }: { id: number }) {
               ))}
           </ul>
         </section>
-        <section className="mt-10">
+        <section className="mt-14">
           <h2 className="section-title">Day table</h2>
           <div className="mt-4">
             <StandingsTable rows={d.standings} />
           </div>
         </section>
         {ratings.data && ratings.data.matches > 0 && (
-          <section className="mt-10">
+          <section className="mt-14">
             <div className="flex items-baseline justify-between gap-3">
               <h2 className="section-title">Top ratings</h2>
-              <Link href={`/ratings?session=${id}`} className="text-sm text-accent hover:underline">
+              <Link href={`/ratings?session=${id}`} className="text-[15px] font-semibold text-accent hover:text-accent-hot">
                 All ratings &rarr;
               </Link>
             </div>
@@ -77,7 +77,7 @@ export default function MatchDayView({ id }: { id: number }) {
             </div>
           </section>
         )}
-        <section className="mt-10">
+        <section className="mt-14">
           <h2 className="section-title">Kill list</h2>
           <div className="mt-4">{kills.data ? <KillTable list={kills.data} /> : <Loading error={kills.error} count={6} />}</div>
         </section>

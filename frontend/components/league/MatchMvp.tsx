@@ -6,11 +6,13 @@ import { BLANK_PHOTO } from "@/lib/cards";
 import type { MatchMvp as Mvp } from "@/lib/mvp";
 import { useApi } from "@/lib/useApi";
 
+import RatingBadge from "./RatingBadge";
+
 function Num({ label, value }: { label: string; value: string | number }) {
   return (
-    <span>
-      <span className="block font-display text-2xl leading-none text-white sm:text-3xl">{value}</span>
-      <span className="block text-[9px] font-bold tracking-widest text-muted uppercase">{label}</span>
+    <span className="bg-panel-2 px-3 py-2.5">
+      <span className="block text-lg leading-none font-bold tabular-nums">{value}</span>
+      <span className="mt-1.5 block font-mono text-[9px] tracking-[0.1em] text-muted uppercase">{label}</span>
     </span>
   );
 }
@@ -20,42 +22,44 @@ export default function MatchMvp({ id }: { id: number }) {
   const data = useApi<{ mvp: Mvp | null }>(`/matches/${id}/mvp`);
   const m = data.data?.mvp;
   if (!m) return null;
-  const colour = m.team.primary_color || "#f5a524";
   return (
-    <section className="card relative mt-6 overflow-hidden">
-      <div className="pointer-events-none absolute inset-0" style={{ background: `linear-gradient(115deg, ${colour}55, transparent 60%)` }} />
-      <div className="relative flex flex-col gap-5 p-5 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-4">
-          <span className="relative h-24 w-24 shrink-0 overflow-hidden sm:h-28 sm:w-28" style={{ background: `linear-gradient(135deg, ${colour}, #181b26)`, clipPath: "polygon(0 0, 100% 0, 100% 80%, 80% 100%, 0 100%)" }}>
+    <section className="card-rule relative bg-panel">
+      <div className="p-5">
+        <span className="tag tag-outline">Match MVP</span>
+        <div className="mt-4 flex items-center gap-4">
+          <span className="hatch relative h-[84px] w-[84px] shrink-0 overflow-hidden">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={m.photo || BLANK_PHOTO} alt="" className="h-full w-full object-cover object-top" />
           </span>
           <div className="min-w-0">
-            <p className="eyebrow text-accent-2">Match MVP</p>
-            <Link href={`/cards/${m.player_id}`} className="block truncate font-display text-3xl leading-tight uppercase hover:text-accent sm:text-4xl">
+            <Link href={`/cards/${m.player_id}`} className="block truncate font-display text-[34px] leading-none font-black hover:text-accent">
               {m.name}
             </Link>
-            <Link href={`/teams/${m.team.slug}`} className="text-sm text-muted hover:text-accent">
+            <Link href={`/teams/${m.team.slug}`} className="mt-1 block text-[13px] text-muted hover:text-accent">
               {m.team.name}
             </Link>
+            {m.rating != null && (
+              <span className="mt-2 inline-block">
+                <RatingBadge rating={m.rating} size="sm" />
+              </span>
+            )}
           </div>
         </div>
-        <div className="grid flex-1 grid-cols-5 gap-2 text-center sm:ml-auto sm:max-w-md">
-          <Num label="Rating" value={m.rating == null ? "–" : m.rating.toFixed(1)} />
+        <div className="mt-4 grid grid-cols-4 gap-0.5">
           <Num label="Kills" value={m.kills} />
           <Num label="Knocks" value={m.knocks ?? "–"} />
-          <Num label="HS%" value={m.hs_pct == null ? "–" : `${m.hs_pct}%`} />
-          <Num label="Damage" value={m.damage == null ? "–" : m.damage.toLocaleString()} />
+          <Num label="Dmg" value={m.damage == null ? "–" : m.damage.toLocaleString()} />
+          <Num label="HS%" value={m.hs_pct == null ? "–" : m.hs_pct} />
         </div>
       </div>
-      <div className="relative grid gap-4 border-t border-line p-5 sm:grid-cols-2">
+      <div className="relative grid gap-4 border-t border-line-soft p-5">
         <div>
-          <p className="text-[10px] font-bold tracking-widest text-muted uppercase">Weapons used</p>
+          <p className="label">Weapons used</p>
           {m.weapons.length ? (
             <ul className="mt-2 flex flex-wrap gap-2">
               {m.weapons.map((w) => (
-                <li key={w.id} className="chip">
-                  <span className="font-semibold text-white">{w.name}</span>
+                <li key={w.id} className="tag tag-neutral">
+                  <span className="text-text">{w.name}</span>
                   <span className="ml-1.5 text-muted">
                     {w.kills}K · {w.knocks}N
                   </span>
@@ -67,12 +71,12 @@ export default function MatchMvp({ id }: { id: number }) {
           )}
         </div>
         <div>
-          <p className="text-[10px] font-bold tracking-widest text-muted uppercase">Skills seen in the replay</p>
+          <p className="label">Skills seen in the replay</p>
           {m.skills.length ? (
             <ul className="mt-2 flex flex-wrap gap-2">
               {m.skills.map((s) => (
-                <li key={s.kind} className="chip">
-                  <span className="font-semibold text-white">{s.label}</span>
+                <li key={s.kind} className="tag tag-neutral">
+                  <span className="text-text">{s.label}</span>
                   {s.count > 1 && <span className="ml-1.5 text-muted">×{s.count}</span>}
                 </li>
               ))}
