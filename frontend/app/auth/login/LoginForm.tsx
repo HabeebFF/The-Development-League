@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -33,7 +34,12 @@ export default function LoginForm({ next }: { next: string | null }) {
         <input name="email" type="email" autoComplete="email" required className="input mt-1" />
       </label>
       <label className="block text-sm">
-        <span className="label">Password</span>
+        <span className="flex items-baseline justify-between">
+          <span className="label">Password</span>
+          <Link href="/auth/forgot" className="text-xs font-semibold text-accent hover:underline">
+            Forgot password?
+          </Link>
+        </span>
         <input
           name="password"
           type="password"

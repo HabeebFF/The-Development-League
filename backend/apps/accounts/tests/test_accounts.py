@@ -175,6 +175,18 @@ def test_password_reset_flow():
     assert reuse.status_code == 400
 
 
+def test_password_reset_survives_mail_outage(monkeypatch):
+    """A broken mail server is logged, never a 500 (which would also reveal the account)."""
+    make_user("p@tdl.test")
+
+    def boom(*args, **kwargs):
+        raise OSError("mail server down")
+
+    monkeypatch.setattr("apps.accounts.emails.send_mail", boom)
+    resp = APIClient().post("/api/v1/auth/password-reset", {"email": "p@tdl.test"})
+    assert resp.status_code == 204
+
+
 # -- me, roles and features -------------------------------------------------------------------
 
 
