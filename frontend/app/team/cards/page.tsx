@@ -22,7 +22,7 @@ export default function TeamDayCardsPage() {
 
   const slug = membership?.team.slug ?? picked;
   return (
-    <section className="mx-auto max-w-6xl px-4 py-10">
+    <section className="mx-auto max-w-7xl px-4 py-10">
       <p className="text-sm font-semibold tracking-[0.2em] text-accent uppercase">
         Daily cards
       </p>

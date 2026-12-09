@@ -13,7 +13,7 @@ export default function CardsPage() {
         Every player rated 0 to 99 on how they played, updated every Saturday at
         midnight.
       </PageHeader>
-      <section className="mx-auto max-w-6xl px-4 py-8">
+      <section className="mx-auto max-w-7xl px-4 py-8">
         <LinkUidPrompt />
         <CardsView />
       </section>

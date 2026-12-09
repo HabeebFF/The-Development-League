@@ -1,18 +1,31 @@
-import LionMark from "@/components/ui/LionMark";
+import SectionTabs from "@/components/SectionTabs";
 
-/** The banner at the top of a public page: an eyebrow line, a big title and an optional note, over a lion watermark. */
-export default function PageHeader({ eyebrow, title, children }: { eyebrow?: string; title: string; children?: React.ReactNode }) {
+/**
+ * The top of a public page: a mono kicker, the big Big Shoulders title, an optional note, an
+ * optional block on the right (stat tiles), and the section's tabs underneath.
+ */
+export default function PageHeader({
+  eyebrow,
+  title,
+  children,
+  aside,
+}: {
+  eyebrow?: string;
+  title: string;
+  children?: React.ReactNode;
+  aside?: React.ReactNode;
+}) {
   return (
-    <div className="relative overflow-hidden border-b border-line">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(40rem_16rem_at_80%_0%,rgb(245_165_36/0.18),transparent_65%),linear-gradient(110deg,rgb(245_165_36/0.08),transparent_45%)]" />
-      <div className="hex-grid pointer-events-none absolute inset-0 opacity-30" />
-      <LionMark className="pointer-events-none absolute top-1/2 -right-10 h-56 w-56 -translate-y-1/2 opacity-[0.08] sm:right-4 sm:h-72 sm:w-72" />
-      <div className="relative mx-auto max-w-6xl px-4 py-8 sm:py-12">
-        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-        <h1 className="mt-1 font-display text-5xl leading-[0.9] font-black uppercase sm:text-7xl">{title}</h1>
-        <span className="mt-3 block h-1 w-16 -skew-x-[18deg] bg-gradient-to-r from-lion-hot to-lion-deep shadow-[0_0_14px_rgb(245_165_36/0.7)]" aria-hidden />
-        {children && <div className="mt-3 text-sm text-muted">{children}</div>}
+    <div className="mx-auto max-w-7xl px-4 pt-6 sm:pt-16">
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0">
+          {eyebrow && <p className="kicker">{eyebrow}</p>}
+          <h1 className="mt-2 font-display text-[56px] leading-[0.88] font-black break-words uppercase sm:text-[112px]">{title}</h1>
+          {children && <div className="mt-4 max-w-2xl text-[15px] leading-relaxed text-text-2">{children}</div>}
+        </div>
+        {aside && <div className="shrink-0">{aside}</div>}
       </div>
+      <SectionTabs />
     </div>
   );
 }

@@ -20,7 +20,7 @@ export default function StaffMaps() {
 
   if (!me.is_super_admin) return <p className="p-6 text-muted">Only the Super Admin can calibrate maps.</p>;
   return (
-    <section className="mx-auto max-w-6xl px-4 py-10">
+    <section className="mx-auto max-w-7xl px-4 py-10">
       <h1 className="font-display text-5xl leading-none font-extrabold uppercase">Maps</h1>
       {error && <p className="mt-6 text-bad">{error}</p>}
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

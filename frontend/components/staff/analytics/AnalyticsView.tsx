@@ -33,7 +33,7 @@ export default function AnalyticsView() {
 
   return (
     // data-no-track: staff reading these numbers are not themselves recorded as actions.
-    <section className="mx-auto max-w-6xl px-4 py-10" data-no-track>
+    <section className="mx-auto max-w-7xl px-4 py-10" data-no-track>
       <h1 className="font-display text-5xl leading-none font-extrabold uppercase">Analytics</h1>
       <p className="mt-2 max-w-3xl text-sm text-muted">
         Who visits the website and what they do. Signed-in people are shown by name. Visitors without an account stay anonymous and get a new code each day. Bots are left out.

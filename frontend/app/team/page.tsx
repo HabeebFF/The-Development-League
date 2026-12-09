@@ -26,7 +26,7 @@ export default function TeamHome() {
   const canStudy = me.features.includes("rotations.view");
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-10">
+    <section className="mx-auto max-w-7xl px-4 py-10">
       <p className="text-sm font-semibold tracking-[0.2em] text-accent uppercase">
         {membership ? (membership.role === "MANAGER" ? "Team manager" : "Team player") : "League staff"}
       </p>

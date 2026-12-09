@@ -34,7 +34,7 @@ export default function StaffCoach() {
   }, [version]);
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-10">
+    <section className="mx-auto max-w-7xl px-4 py-10">
       <h1 className="font-display text-5xl leading-none font-extrabold uppercase">Coach</h1>
       <p className="mt-2 max-w-3xl text-sm text-muted">
         Weekly reports for every team, worked out from its own matches, and the general Free Fire knowledge the coach may add to them.

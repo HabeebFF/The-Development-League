@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { SECTIONS, activeLink, meLinks, sectionFor } from "./nav.ts";
+import { SECTIONS, activeLink, meLinks, searchHref, sectionFor } from "./nav.ts";
 
 const key = (path: string) => sectionFor(path)?.key ?? null;
 const section = (k: string) => SECTIONS.find((s) => s.key === k)!;
@@ -55,4 +55,15 @@ test("Me: a team player sees My team and the player shop; staff see Staff", () =
     meLinks({ ...base, staff_role: "STAFF" }).map((l) => l.href),
     ["/account", "/staff"],
   );
+});
+
+test("the site search goes to the ratings table with the words kept safe", () => {
+  assert.equal(searchHref("  SLF ragnar "), "/ratings?q=SLF%20ragnar");
+  assert.equal(searchHref("a&b"), "/ratings?q=a%26b");
+  assert.equal(searchHref("   "), "/ratings");
+});
+
+test("Protection Points has a short name for the phone's tab row", () => {
+  const pp = section("league").links.find((l) => l.href === "/protection-points");
+  assert.equal(pp?.short, "PP");
 });

@@ -9,7 +9,7 @@ export default function TournamentsPage() {
   return (
     <>
       <PageHeader eyebrow="Cups and finals" title="Tournaments" />
-      <section className="mx-auto max-w-6xl px-4 py-8">
+      <section className="mx-auto max-w-7xl px-4 py-8">
         <TournamentList />
       </section>
     </>

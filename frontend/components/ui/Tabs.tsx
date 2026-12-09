@@ -6,7 +6,7 @@ import { useRef, type KeyboardEvent } from "react";
 export type Tab<K extends string> = { key: K; label: string; href?: string };
 
 /**
- * Slanted tabs. With ``onChange`` they are buttons (arrow keys move between them); give each tab an
+ * A segmented control (square, the chosen one filled in text colour). With ``onChange`` they are buttons (arrow keys move between them); give each tab an
  * ``href`` instead for tabs that are separate pages.
  */
 export default function Tabs<K extends string>({
@@ -32,22 +32,21 @@ export default function Tabs<K extends string>({
     ref.current?.querySelector<HTMLElement>(`[data-key="${next.key}"]`)?.focus();
   };
   const cls = (on: boolean) =>
-    `flex min-h-11 shrink-0 items-center px-4 font-display text-[15px] font-extrabold tracking-[0.1em] uppercase transition-colors sm:min-h-10 ${
-      on ? "bg-gradient-to-br from-lion-hot to-lion text-accent-ink" : "bg-panel text-muted hover:text-text"
+    `flex min-h-11 shrink-0 items-center px-4 text-[13px] font-semibold whitespace-nowrap transition-colors sm:min-h-10 ${
+      on ? "bg-text text-accent-ink" : "text-text-2 hover:text-text"
     }`;
-  const clip = { clipPath: "polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%)" };
   return (
     <div
       ref={ref}
       role={onChange ? "tablist" : undefined}
       aria-label={label}
       onKeyDown={onKey}
-      className={`-mx-1 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none] ${className}`}
+      className={`flex w-fit max-w-full overflow-x-auto border border-line [scrollbar-width:none] ${className}`}
     >
       {tabs.map((t) => {
         const on = t.key === value;
         return t.href ? (
-          <Link key={t.key} href={t.href} className={cls(on)} style={clip} aria-current={on ? "page" : undefined}>
+          <Link key={t.key} href={t.href} className={cls(on)} aria-current={on ? "page" : undefined}>
             {t.label}
           </Link>
         ) : (
@@ -59,7 +58,7 @@ export default function Tabs<K extends string>({
             aria-selected={on}
             tabIndex={on ? 0 : -1}
             className={cls(on)}
-            style={clip}
+           
             onClick={() => onChange?.(t.key)}
           >
             {t.label}

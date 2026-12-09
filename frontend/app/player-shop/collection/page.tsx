@@ -13,7 +13,7 @@ export default function Page() {
       <PageHeader eyebrow="Player shop · players only" title="The collection">
         Card designs only league players can own. Looks only: your numbers never change.
       </PageHeader>
-      <section className="mx-auto max-w-6xl px-4 py-8">
+      <section className="mx-auto max-w-7xl px-4 py-8">
         <Suspense>
           <CollectionView designs={[...COLLECTION, ...ART_SERIES, ...CUP_DESIGNS]} />
         </Suspense>

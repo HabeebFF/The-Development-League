@@ -10,7 +10,7 @@ export default async function PlayerCardPage({ params, searchParams }: PageProps
   const { week, as, award } = await searchParams;
   const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
   return (
-    <section className="mx-auto max-w-6xl px-4 py-8">
+    <section className="mx-auto max-w-7xl px-4 py-8">
       <CardDetail id={id} week={one(week)} as={one(as)} award={one(award)} />
       <RatingHistory id={id} />
     </section>

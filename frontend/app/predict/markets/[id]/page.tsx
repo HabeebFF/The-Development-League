@@ -9,7 +9,7 @@ export default async function MarketPage({ params }: PageProps<"/predict/markets
   const { id } = await params;
   if (!/^\d+$/.test(id)) notFound();
   return (
-    <section className="mx-auto max-w-6xl px-4 py-8">
+    <section className="mx-auto max-w-7xl px-4 py-8">
       <MarketView id={Number(id)} />
     </section>
   );

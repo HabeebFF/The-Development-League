@@ -99,7 +99,7 @@ export default function HomeView() {
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(50rem_26rem_at_78%_30%,rgb(245_165_36/0.22),transparent_60%),radial-gradient(30rem_20rem_at_10%_90%,rgb(255_46_77/0.1),transparent_60%)]" />
         <div className="hex-grid pointer-events-none absolute inset-0 opacity-40" />
         <LionMark className="pointer-events-none absolute top-1/2 -right-16 h-[22rem] w-[22rem] -translate-y-1/2 opacity-[0.13] sm:right-0 sm:h-[34rem] sm:w-[34rem]" />
-        <div className="stagger relative mx-auto max-w-6xl px-4 pt-10 pb-10 sm:pt-16 sm:pb-14">
+        <div className="stagger relative mx-auto max-w-7xl px-4 pt-10 pb-10 sm:pt-16 sm:pb-14">
           <p className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <span className="eyebrow">{[season?.name ?? "Free Fire esports", week ? `Week ${week}` : null].filter(Boolean).join(" · ")}</span>
             {latest && <span className="chip chip-hot">Latest: {dayName(latest)}</span>}
@@ -141,7 +141,7 @@ export default function HomeView() {
         </div>
       </section>
 
-      <div className="mx-auto max-w-6xl space-y-14 px-4 py-10 sm:py-14">
+      <div className="mx-auto max-w-7xl space-y-14 px-4 py-10 sm:py-14">
         {seasons.error && <p className="text-bad">{seasons.error}</p>}
         {seasons.data && !season && (
           <EmptyState title="Season loading up">The first season hasn&apos;t started yet. The table and results appear here once it does.</EmptyState>

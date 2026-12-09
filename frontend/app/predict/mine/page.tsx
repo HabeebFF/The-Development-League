@@ -9,7 +9,7 @@ export default function Page() {
   return (
     <>
       <PageHeader eyebrow="Predictions" title="My predictions" />
-      <section className="mx-auto max-w-6xl px-4 py-8">
+      <section className="mx-auto max-w-7xl px-4 py-8">
         <MyBets />
       </section>
     </>

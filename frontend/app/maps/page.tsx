@@ -9,7 +9,7 @@ export default function MapsPage() {
   return (
     <>
       <PageHeader eyebrow="Top players, teams and weapons on each map" title="Map leaders" />
-      <section className="mx-auto max-w-6xl px-4 py-8">
+      <section className="mx-auto max-w-7xl px-4 py-8">
         <MapsView />
       </section>
     </>

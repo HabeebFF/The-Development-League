@@ -9,7 +9,7 @@ export default function AwardsPage() {
   return (
     <>
       <PageHeader eyebrow="Team and player awards" title="Awards" />
-      <section className="mx-auto max-w-6xl px-4 py-8">
+      <section className="mx-auto max-w-7xl px-4 py-8">
         <AwardsView />
       </section>
     </>

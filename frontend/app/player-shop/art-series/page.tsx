@@ -14,7 +14,7 @@ export default function Page() {
       <PageHeader eyebrow="Player shop · players only · new" title="The art series">
         30 new card designs, from 5,000 DC to 10M DC, plus earned TDL Cup cards. Looks only: your numbers never change.
       </PageHeader>
-      <section className="mx-auto max-w-6xl px-4 py-8">
+      <section className="mx-auto max-w-7xl px-4 py-8">
         <Suspense>
           <CollectionView designs={[...ART_SERIES, ...CUP_DESIGNS]} tiers={ART_TIERS} photo="/sample-player.svg" />
         </Suspense>

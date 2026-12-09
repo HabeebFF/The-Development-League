@@ -11,7 +11,7 @@ export default function Page() {
       <PageHeader eyebrow="League players only · pay with DC" title="Player shop">
         Designs and extras for your own FUT card. Looks only: your numbers never change.
       </PageHeader>
-      <section className="mx-auto max-w-6xl px-4 py-8">
+      <section className="mx-auto max-w-7xl px-4 py-8">
         <PlayerShopView />
       </section>
     </>
