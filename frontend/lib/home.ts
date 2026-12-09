@@ -7,9 +7,9 @@ export function homeFor(me: Pick<Me, "staff_role"> & { memberships?: unknown[] }
   return me.memberships && me.memberships.length === 0 ? "/" : "/team";
 }
 
-/** Pages anyone can open without signing in: signing in, invites, password resets, privacy. */
+/** Pages anyone can open without signing in: signing in, invites, password resets and the legal pages. */
 export function isOpenPath(path: string): boolean {
-  return /^\/(auth|invite|privacy)(\/|$)/.test(path);
+  return /^\/(auth|invite|privacy|terms|cookies|refunds|accessibility|about)(\/|$)/.test(path);
 }
 
 /** League pages visitors can read without an account while the site is public. */

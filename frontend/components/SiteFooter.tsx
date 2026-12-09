@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { GARENA_NOTICE, LEGAL_LINKS } from "@/lib/legal";
 import { SECTIONS, SOCIALS } from "@/lib/nav";
 
 import { TdlMark } from "./ui/TdlLogo";
@@ -57,14 +58,24 @@ export default function SiteFooter() {
         <p className="kicker col-span-2 flex gap-2 text-muted md:col-span-1 md:justify-end">
           <span>&copy; {new Date().getFullYear()} TDL</span>
           <span aria-hidden>·</span>
-          <Link href="/privacy" className="hover:text-accent">
-            Privacy
-          </Link>
-          <span aria-hidden>·</span>
           <Link href="/staff" className="hover:text-accent">
             Staff
           </Link>
         </p>
+      </div>
+      <div className="mx-auto max-w-7xl border-t border-line-soft px-4 py-6">
+        <nav aria-label="Legal">
+          <ul className="flex flex-wrap gap-x-5 text-[13px]">
+            {LEGAL_LINKS.map((l) => (
+              <li key={l.href}>
+                <Link href={l.href} className="inline-flex min-h-11 items-center text-text-2 transition-colors hover:text-accent">
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <p className="mt-2 max-w-3xl text-xs leading-relaxed text-muted">{GARENA_NOTICE}</p>
       </div>
     </footer>
   );
