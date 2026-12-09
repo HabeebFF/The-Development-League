@@ -6,6 +6,7 @@ import re
 
 import pytest
 from django.core import mail
+from django.core.cache import cache
 from django.urls import get_resolver
 from rest_framework.test import APIClient
 
@@ -173,6 +174,19 @@ def test_password_reset_flow():
         {"uid": uid, "token": token, "new_password": "Third-long-pass-8"},
     )
     assert reuse.status_code == 400
+
+
+def test_password_reset_survives_mail_outage(monkeypatch):
+    """A broken mail server is logged, never a 500 (which would also reveal the account)."""
+    make_user("p@tdl.test")
+    cache.clear()  # earlier reset calls in the run count toward the per-IP throttle
+
+    def boom(*args, **kwargs):
+        raise OSError("mail server down")
+
+    monkeypatch.setattr("apps.accounts.emails.send_mail", boom)
+    resp = APIClient().post("/api/v1/auth/password-reset", {"email": "p@tdl.test"})
+    assert resp.status_code == 204
 
 
 # -- me, roles and features -------------------------------------------------------------------
