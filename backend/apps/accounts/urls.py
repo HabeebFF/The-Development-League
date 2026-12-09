@@ -1,7 +1,7 @@
 from django.urls import path
 from rest_framework.routers import SimpleRouter
 
-from . import joins, views
+from . import joins, views, yourdata
 
 router = SimpleRouter(trailing_slash=False)
 router.register(r"teams/(?P<slug>[-\w]+)/invites", views.TeamInviteViewSet, basename="team-invite")
@@ -30,6 +30,8 @@ urlpatterns = [
         name="password-reset-confirm",
     ),
     path("me", views.MeView.as_view(), name="me"),
+    path("me/export", yourdata.ExportView.as_view(), name="me-export"),
+    path("me/delete", yourdata.DeleteAccountView.as_view(), name="me-delete"),
     path("me/consent", views.ConsentView.as_view(), name="me-consent"),
     path("me/link-uid", views.LinkUidView.as_view(), name="me-link-uid"),
     path("me/join-team", joins.MyJoinRequestView.as_view(), name="me-join-team"),

@@ -51,6 +51,8 @@ class User(AbstractUser):
     age_group = models.CharField(max_length=5, choices=AgeGroup.choices, blank=True)
     terms_version = models.CharField(max_length=20, blank=True)
     terms_accepted_at = models.DateTimeField(null=True, blank=True)
+    # Off: their visits are counted anonymously, like a signed-out visitor's (see /privacy).
+    analytics_named = models.BooleanField(default=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS: list[str] = []

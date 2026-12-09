@@ -71,6 +71,20 @@ export default function CardPhoto() {
     }
   }
 
+  async function removeCurrent() {
+    setBusy(true);
+    setNote(null);
+    try {
+      await api("/me/card/photo/current", { method: "DELETE" });
+      setNote("Removed. Your card and profile show no photo now.");
+      setVersion((v) => v + 1);
+    } catch (e) {
+      setNote(e instanceof ApiError ? e.message : "Couldn't remove it. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function withdraw() {
     setBusy(true);
     setNote(null);
@@ -206,6 +220,16 @@ export default function CardPhoto() {
                 onClick={withdraw}
               >
                 Take it back
+              </button>
+            )}
+            {player.photo && !waiting && !preview && (
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                disabled={busy}
+                onClick={removeCurrent}
+              >
+                Remove my photo
               </button>
             )}
           </div>
