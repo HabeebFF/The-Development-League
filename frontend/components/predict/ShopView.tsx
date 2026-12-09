@@ -237,7 +237,7 @@ function DesignTile({
             </span>
           )}
         </span>
-        <span className="num text-right text-lg text-accent-hot">{coins(d.price)}</span>
+        <span className="text-right text-lg font-bold tabular-nums">{coins(d.price)}</span>
       </button>
       <div className="flex gap-2">
         <button type="button" className="btn btn-ghost flex-1 py-1.5 text-xs" onClick={onPreview}>

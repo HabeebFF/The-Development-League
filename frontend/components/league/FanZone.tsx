@@ -56,7 +56,7 @@ export default function FanZone() {
 /** The signed-in fan's own card, place, bonus and open bets. */
 function MyCard({ me }: { me: MyFanZone }) {
   return (
-    <div className="card flex min-w-0 items-center gap-4 overflow-hidden sm:gap-5 bg-[radial-gradient(80%_120%_at_0%_50%,rgb(245_165_36/0.16),transparent_70%)] p-5">
+    <div className="card flex min-w-0 items-center gap-4 overflow-hidden sm:gap-5 p-5">
       <Link href="/shop" className="shrink-0" aria-label="Change your card design in the shop">
         <FanCard fan={me} size={0.62} />
       </Link>
@@ -92,7 +92,7 @@ function MyCard({ me }: { me: MyFanZone }) {
 /** Visitors: what a fan gets and the way in. Signed in without a wallet: start predicting. Staff: the same pitch, no buttons. */
 function JoinCard({ viewer }: { viewer: Viewer }) {
   return (
-    <div className="card flex min-w-0 flex-col justify-center gap-3 bg-[radial-gradient(80%_120%_at_0%_50%,rgb(245_165_36/0.16),transparent_70%)] p-6">
+    <div className="card flex min-w-0 flex-col justify-center gap-3 p-6">
       <span className="eyebrow">{viewer === "staff" ? "For fans" : "Become a fan"}</span>
       <p className="font-display text-3xl leading-none font-black uppercase">Get 1,000 DC free</p>
       <p className="text-sm text-muted">
@@ -170,7 +170,7 @@ function TopFans({ zone }: { zone: Zone }) {
   const narrow = useNarrow();
   return (
     <div className="grid gap-3 lg:grid-cols-[3fr_2fr]">
-      <div className="card min-w-0 overflow-hidden bg-[radial-gradient(60%_70%_at_50%_0%,rgb(255_224_138/0.14),transparent_70%)] px-3 pt-5 pb-4">
+      <div className="card min-w-0 overflow-hidden px-3 pt-5 pb-4">
         <h3 className="mb-3 text-center font-display text-sm font-bold tracking-[0.14em] text-muted uppercase">Top fans by DC</h3>
         <div className="flex items-end justify-center gap-1.5 sm:gap-5">
           {podium(zone.top).map((f) => (

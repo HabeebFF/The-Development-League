@@ -98,12 +98,11 @@ export function AwardCard({ award, compact = false }: { award: Award; compact?: 
   const [winner, ...rest] = award.top;
   const isTeam = winner ? winner.player === null : false;
   return (
-    <div className={`card relative overflow-hidden border-t-4 p-4 sm:p-5 ${winner ? "border-lion" : "border-line"}`}>
-      <span className="pointer-events-none absolute inset-0 bg-[radial-gradient(80%_60%_at_100%_0%,rgb(245_165_36/0.16),transparent_70%)]" />
+    <div className={`card relative overflow-hidden p-4 sm:p-5 ${winner ? "card-rule" : ""}`}>
       <div className="relative flex items-start justify-between gap-3">
-        <p className="eyebrow">{award.title}</p>
+        <p className="kicker">{award.title}</p>
         <span
-          className="flex h-11 w-11 shrink-0 items-center justify-center bg-accent/[0.12] text-accent"
+          className="flex h-10 w-10 shrink-0 items-center justify-center border border-line text-accent"
           style={{ clipPath: "polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)" }}
         >
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden>
@@ -131,7 +130,7 @@ export function AwardCard({ award, compact = false }: { award: Award; compact?: 
             size={compact ? "md" : "lg"}
           />
           <div className="min-w-0 flex-1">
-            <p className={`truncate font-display font-black uppercase ${compact ? "text-xl" : "text-3xl"}`}>{winner.player ?? winner.team}</p>
+            <p className={`truncate font-display leading-none font-extrabold uppercase ${compact ? "text-2xl" : "text-4xl"}`}>{winner.player ?? winner.team}</p>
             {winner.team_slug ? (
               <Link href={`/teams/${winner.team_slug}`} className="block truncate text-sm text-muted hover:text-accent">
                 {isTeam ? "Team page" : winner.team}
@@ -141,8 +140,8 @@ export function AwardCard({ award, compact = false }: { award: Award; compact?: 
             )}
           </div>
           <div className="text-right">
-            <p className={`num leading-none text-accent-hot ${compact ? "text-3xl" : "text-5xl"}`}>{headline(award.key, winner.value)}</p>
-            <p className="text-[10px] font-bold tracking-widest text-muted uppercase">{unit(award.key, winner.value)}</p>
+            <p className={`font-display leading-none font-black tabular-nums ${compact ? "text-3xl" : "text-5xl"}`}>{headline(award.key, winner.value)}</p>
+            <p className="mt-1 font-mono text-[10px] tracking-[0.14em] text-muted uppercase">{unit(award.key, winner.value)}</p>
           </div>
         </div>
       )}
@@ -156,7 +155,7 @@ export function AwardCard({ award, compact = false }: { award: Award; compact?: 
                 <Link
                   key={id}
                   href={`/matches/${id}`}
-                  className="chip transition-colors hover:border-accent hover:text-text"
+                  className="tag tag-outline normal-case transition-colors hover:border-accent hover:text-text"
                 >
                   Match {i + 1}
                 </Link>
@@ -167,7 +166,7 @@ export function AwardCard({ award, compact = false }: { award: Award; compact?: 
             <ol start={2} className="relative mt-4 space-y-1 border-t border-line pt-3 text-sm">
               {rest.map((p, i) => (
                 <li key={p.player ?? p.team ?? i} className="flex gap-2">
-                  <span className="w-4 text-muted">{i + 2}</span>
+                  <span className="w-5 font-mono text-[11px] text-muted">{String(i + 2).padStart(2, "0")}</span>
                   <span className="min-w-0 flex-1 truncate">
                     {p.player ?? p.team}
                     {p.player && p.team ? <span className="text-muted"> · {p.team}</span> : null}

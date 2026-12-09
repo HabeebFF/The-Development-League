@@ -142,16 +142,17 @@ export default function BetSlip() {
     <>
       {/* Above the phone tab bar (its height is 0 on wider screens). */}
       <div className="fixed inset-x-0 bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom))] z-30 px-2 pb-2 sm:left-auto sm:right-4 sm:bottom-[calc(var(--bottom-nav-h)+1rem)] sm:w-96 sm:px-0 sm:pb-0">
-        <div className="card overflow-hidden shadow-2xl shadow-black/60">
+        <div className="card overflow-hidden border-t-[3px] border-t-accent shadow-2xl shadow-black/60">
           <button
             type="button"
-            className="flex w-full items-center gap-3 bg-panel-2 px-4 py-3 text-left"
+            className="flex w-full items-center gap-3 border-b border-line px-4 py-3.5 text-left"
             aria-expanded={slip.open}
             onClick={() => slip.setOpen(!slip.open)}
           >
-            <span className="font-display text-lg uppercase">Bet slip</span>
-            {picks.length > 0 && <span className="chip text-accent-2">{picks.length}</span>}
-            <span className="ml-auto text-sm text-muted">{picks.length === 0 ? "Placed" : `${kind} @ ${shown}`}</span>
+            <span className="font-display text-2xl leading-none font-extrabold uppercase">
+              Bet slip{picks.length > 0 && <span className="text-accent"> · {picks.length}</span>}
+            </span>
+            <span className="ml-auto font-mono text-[11px] tracking-[0.14em] text-muted uppercase">{picks.length === 0 ? "Placed" : `${kind} @ ${shown}`}</span>
             <span aria-hidden className="text-muted">
               {slip.open ? "▾" : "▴"}
             </span>
@@ -178,11 +179,11 @@ export default function BetSlip() {
                               {p.marketTitle}
                               {p.fixture ? ` · ${p.fixture.title}` : ""}
                             </Link>
-                            {q?.note && <span className="block text-xs text-accent-2">{q.note}</span>}
+                            {q?.note && <span className="block text-xs text-accent">{q.note}</span>}
                           </span>
                           <span className="text-right">
                             {cut && <s className="block text-xs text-muted">{showOdds(p.odds, format)}</s>}
-                            <span className="font-display text-lg text-accent">{showOdds(q?.counted ?? p.odds, format)}</span>
+                            <span className="text-[17px] font-bold tabular-nums">{showOdds(q?.counted ?? p.odds, format)}</span>
                           </span>
                           <button
                             type="button"
@@ -234,14 +235,14 @@ export default function BetSlip() {
                   ) : (
                     <>
                       <label className="block">
-                        <span className="text-muted">
+                        <span className="font-mono text-[11px] tracking-[0.14em] text-muted uppercase">
                           {maxStake === null ? `Stake (${MIN_STAKE} DC or more)` : `Stake (${MIN_STAKE} to ${maxStake} DC)`}
                         </span>
                         <input className="input mt-1" inputMode="numeric" value={stake} onChange={(e) => setStake(e.target.value)} aria-invalid={!!stakeNote} />
                       </label>
                       <div className="flex flex-wrap gap-1">
                         {QUICK.filter((q) => maxStake === null || q <= maxStake).map((q) => (
-                          <button key={q} type="button" className="btn px-2 py-1 text-xs" onClick={() => setStake(String(q))}>
+                          <button key={q} type="button" className="btn btn-outline btn-sm min-w-14" onClick={() => setStake(String(q))}>
                             {q}
                           </button>
                         ))}
@@ -253,7 +254,7 @@ export default function BetSlip() {
                           <dt className="text-muted">Odds</dt>
                           <dd className="text-right">{shown}</dd>
                           <dt className="text-muted">Returns if it wins</dt>
-                          <dd className="text-right font-semibold">{coins(returns)}</dd>
+                          <dd className="text-right font-display text-2xl leading-none font-black text-accent">{coins(returns)}</dd>
                           <dt className="text-muted">Profit</dt>
                           <dd className="text-right font-semibold text-ok">{coins(returns - amount)}</dd>
                           <dt className="text-muted">Your DC</dt>

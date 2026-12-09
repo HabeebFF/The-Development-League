@@ -37,7 +37,7 @@ export default function CardsView({ team }: { team?: string }) {
             role="tab"
             aria-selected={view === key}
             onClick={() => setView(key)}
-            className={`-mb-px flex min-h-11 shrink-0 items-center border-b-2 px-3 font-display text-lg font-extrabold tracking-[0.06em] whitespace-nowrap uppercase transition-colors ${view === key ? "border-lion text-accent-hot" : "border-transparent text-muted hover:text-text"}`}
+            className={`-mb-px flex min-h-11 shrink-0 items-center border-b-[3px] px-3 text-[15px] font-semibold whitespace-nowrap transition-colors ${view === key ? "border-accent text-text" : "border-transparent text-muted hover:text-text"}`}
           >
             {label}
           </button>
@@ -77,7 +77,8 @@ function WeekCards({ team }: { team?: string }) {
     <>
       <div className="flex flex-wrap items-center gap-2">
         <button
-          className={`btn px-3 py-1.5 text-sm uppercase ${role === "" ? "btn-primary" : ""}`}
+          className="pill"
+          aria-pressed={role === ""}
           onClick={() => setRole("")}
         >
           All
@@ -85,7 +86,8 @@ function WeekCards({ team }: { team?: string }) {
         {ROLES.map((r) => (
           <button
             key={r.key}
-            className={`btn min-h-11 px-3 text-sm uppercase ${role === r.key ? "btn-primary" : "btn-ghost"}`}
+            className="pill"
+            aria-pressed={role === r.key}
             onClick={() => setRole(r.key)}
           >
             {r.label}

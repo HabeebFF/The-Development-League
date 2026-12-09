@@ -24,7 +24,7 @@ export default function PredictNav({ wallet }: { wallet: WalletState }) {
 function OddsSwitch() {
   const [format, setFormat] = useOddsFormat();
   return (
-    <span className="flex text-xs" role="group" aria-label="Odds format">
+    <span className="segmented" role="group" aria-label="Odds format">
       {(
         [
           ["decimal", "2.50"],
@@ -36,7 +36,6 @@ function OddsSwitch() {
           type="button"
           aria-pressed={format === key}
           title={key === "decimal" ? "Decimal odds" : "Fractional odds"}
-          className={`btn min-w-11 px-2 ${format === key ? "btn-primary" : "btn-ghost"}`}
           onClick={() => setFormat(key)}
         >
           {label}
@@ -55,7 +54,7 @@ export function Balance({ wallet }: { wallet: WalletState }) {
             +{wallet.wallet.bonus} today
           </span>
         ) : null}
-        <span className="num border border-lion/50 bg-lion/10 px-3 py-1 text-2xl text-accent-hot shadow-[0_0_14px_rgb(245_165_36/0.25)]" aria-label="Your Development Coins (DC)">
+        <span className="flex h-10 items-center border border-line bg-panel px-3 font-display text-2xl font-black tabular-nums" aria-label="Your Development Coins (DC)">
           {coins(wallet.wallet.balance)}
         </span>
       </span>
@@ -63,10 +62,10 @@ export function Balance({ wallet }: { wallet: WalletState }) {
   if (wallet.kind === "out")
     return (
       <span className="flex gap-2">
-        <Link href="/auth/signup" className="btn btn-primary px-4 py-1.5 text-sm">
+        <Link href="/auth/signup" className="btn btn-primary btn-sm">
           Sign up to play
         </Link>
-        <Link href="/auth/login?next=/predict" className="btn px-4 py-1.5 text-sm">
+        <Link href="/auth/login?next=/predict" className="btn btn-outline btn-sm">
           Sign in
         </Link>
       </span>
