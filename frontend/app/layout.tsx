@@ -29,9 +29,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${body.variable} ${display.variable} ${mono.variable} h-full antialiased`} suppressHydrationWarning>
       <body className="flex min-h-full flex-col pb-[var(--bottom-nav-h)] font-sans">
         <AuthProvider>
+          <a href="#main" className="skip-link">
+            Skip to content
+          </a>
           <PageTracker />
           <SiteNav />
-          <main className="flex-1">
+          <main id="main" tabIndex={-1} className="flex-1 outline-none">
             <AuthGate>{children}</AuthGate>
           </main>
           <SiteFooter />

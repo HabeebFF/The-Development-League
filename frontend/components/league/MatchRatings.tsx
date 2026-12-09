@@ -6,6 +6,7 @@ import { partText, pointsText, ratingText, type MatchRatings as Data } from "@/l
 
 import RatingBadge from "./RatingBadge";
 import { TeamMark } from "./TeamBadge";
+import { rowKey } from "@/lib/a11y";
 
 const FIRST = 10;
 
@@ -24,7 +25,7 @@ export default function MatchRatings({ data }: { data: Data }) {
               const total = data.base + p.parts.reduce((s, x) => s + x.points, 0);
               return (
                 <Fragment key={p.player_id}>
-                  <tr className="cursor-pointer" onClick={() => setOpen(open === p.player_id ? null : p.player_id)} aria-expanded={open === p.player_id}>
+                  <tr className="cursor-pointer" tabIndex={0} onClick={() => setOpen(open === p.player_id ? null : p.player_id)} onKeyDown={(e) => rowKey(e, () => setOpen(open === p.player_id ? null : p.player_id))} aria-expanded={open === p.player_id}>
                     <td className={`w-10 px-2 py-2.5 font-display text-[22px] font-black ${i === 0 ? "text-accent" : ""}`}>{i + 1}</td>
                     <td className="max-w-[13rem] px-2 py-2 sm:max-w-none">
                       <span className="flex min-w-0 items-center gap-2.5">
