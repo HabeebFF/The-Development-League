@@ -122,6 +122,10 @@ def _charge(row: Entry, user, pay_from: str) -> None:
     fee = row.tournament.entry_fee
     if row.fee_paid or fee <= 0 or not _pays(user):
         return
+    from apps.accounts.legal import adult_or_refused
+
+    if reason := adult_or_refused(user):
+        raise TournamentError(f"Paying a DC entry fee: {reason}")
     row.fee_round += 1
     if pay_from == P.POT:
         pot = TeamPot.objects.select_for_update().get(pk=pot_for(row.team).pk)

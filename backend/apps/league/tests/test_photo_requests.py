@@ -159,3 +159,14 @@ def test_only_staff_review(player_user):
     assert c.get("/api/v1/admin/photo-requests").status_code == 403
     assert c.post(f"/api/v1/admin/photo-requests/{req.pk}/approve").status_code == 403
     assert not Player.objects.get().photo
+
+
+def test_photo_needs_the_own_photo_tick_when_checks_are_on(player_user, settings):
+    settings.LEGAL_CHECKS = True
+    c = client_for(player_user)
+    resp = c.post("/api/v1/me/card/photo", {"photo": picture()}, format="multipart")
+    assert resp.status_code == 400 and "own_photo" in resp.json()
+    resp = c.post(
+        "/api/v1/me/card/photo", {"photo": picture(), "own_photo": "true"}, format="multipart"
+    )
+    assert resp.status_code == 201, resp.content

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { useAuth } from "@/components/Auth";
 import EmptyState from "@/components/ui/EmptyState";
 import { coins } from "@/lib/predictions";
 
@@ -11,8 +12,15 @@ import type { WalletState } from "./useWallet";
 
 /** The odds switch and the balance (or a sign-up prompt); the section tabs above the page link the prediction pages. */
 export default function PredictNav({ wallet }: { wallet: WalletState }) {
+  const { me } = useAuth();
+  const underage = !!me && !me.is_adult && me.age_group === "teen" && wallet.kind !== "staff";
   return (
     <div className="flex flex-col gap-2 md:flex-row md:items-center">
+      {underage && (
+        <p className="border-l-[3px] border-accent bg-panel-2 px-3 py-2 text-sm text-text-2">
+          Predictions are for 18+ only. You can follow the markets, but you can&apos;t make picks.
+        </p>
+      )}
       <span className="flex items-center justify-between gap-3 md:ml-auto md:justify-end">
         <OddsSwitch />
         <Balance wallet={wallet} />

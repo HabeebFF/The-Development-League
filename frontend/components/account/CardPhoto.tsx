@@ -29,6 +29,7 @@ export default function CardPhoto() {
   );
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [mine, setMine] = useState(false);
 
   // Free the local preview of the picked picture when it changes.
   useEffect(
@@ -56,6 +57,7 @@ export default function CardPhoto() {
     try {
       const body = new FormData();
       body.set("photo", file);
+      body.set("own_photo", "true");
       await api("/me/card/photo", { method: "POST", body });
       setFile(null);
       setNote("Sent. League staff will check it before it goes on your card.");
@@ -148,13 +150,19 @@ export default function CardPhoto() {
               <span className="text-xs text-muted">Not sent yet</span>
             </div>
           )}
+          {preview && (
+            <label className="mt-3 flex items-start gap-2 text-xs text-text-2">
+              <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--lion)]" />
+              <span>This is a photo of me and I have the right to use it. Once staff approve it, it is public on my card and profile.</span>
+            </label>
+          )}
           <div className="mt-3 flex flex-wrap gap-2">
             {preview ? (
               <>
                 <button
                   type="button"
                   className="btn btn-primary btn-sm"
-                  disabled={busy}
+                  disabled={busy || !mine}
                   onClick={send}
                 >
                   {busy ? "Sending..." : "Send for approval"}

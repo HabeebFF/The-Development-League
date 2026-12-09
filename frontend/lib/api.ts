@@ -99,6 +99,12 @@ export type Me = {
   /** Teams whose matches they can watch again (replays and rotations); null means every match
    * (staff, or a team staff allowed to watch all scrims). */
   scrim_team_ids: number[] | null;
+  /** "adult", "teen" (13 to 17, guardian agreed) or "" (not asked yet). */
+  age_group: "adult" | "teen" | "";
+  /** May play Predictions and pay DC entry fees (18+). */
+  is_adult: boolean;
+  /** Must tell us their age and accept the current Terms before carrying on. */
+  needs_consent: boolean;
 };
 
 /** GET /me/link-uid?uid=: who a game UID is, and what linking to it would do. */

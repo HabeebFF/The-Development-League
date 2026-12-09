@@ -12,6 +12,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Sum
 from django.utils import timezone
 
+from apps.accounts.legal import adult_or_refused
 from apps.league.models import Player, Team
 
 from .models import (
@@ -755,6 +756,8 @@ def place_bet(
     """
     if not can_play(user):
         raise MarketError("League staff can't play predictions.", "not_allowed")
+    if reason := adult_or_refused(user):
+        raise MarketError(reason, "age_required")
     stake = clean_stake(stake, None)  # the most is checked once the market is known
 
     def same(bet: Bet) -> tuple[Bet, bool]:

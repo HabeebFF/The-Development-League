@@ -1,10 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import ConsentFields from "@/components/legal/ConsentFields";
 import { api, ApiError, type InviteInfo, type Me } from "@/lib/api";
+import { consentFrom } from "@/lib/consent";
 
 /** Someone opened an invite link: join the team, creating an account if they need one. */
 export default function AcceptInvite({ token }: { token: string }) {
@@ -29,7 +30,7 @@ export default function AcceptInvite({ token }: { token: string }) {
     try {
       await api(`/invites/${encodeURIComponent(token)}`, {
         method: "POST",
-        body: form ? { password: form.get("password"), display_name: form.get("display_name") } : {},
+        body: form ? { password: form.get("password"), display_name: form.get("display_name"), ...consentFrom(form) } : {},
       });
       router.replace("/team");
     } catch (e) {
@@ -169,14 +170,8 @@ export default function AcceptInvite({ token }: { token: string }) {
           <span className="label">Create a password (at least 8 characters)</span>
           <input name="password" type="password" autoComplete="new-password" required minLength={8} className="input mt-1" />
         </label>
+        <ConsentFields />
         {error && <p className="text-sm text-bad">{error}</p>}
-        <p className="text-xs text-muted">
-          By creating an account you agree to our{" "}
-          <Link href="/privacy" className="text-accent hover:underline">
-            Privacy notice
-          </Link>
-          .
-        </p>
         <button type="submit" disabled={busy} className="btn btn-primary w-full">
           {busy ? "Joining..." : "Create account and join"}
         </button>

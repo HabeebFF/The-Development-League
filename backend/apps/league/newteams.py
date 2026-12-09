@@ -295,6 +295,7 @@ def my_application(user) -> Team | None:
 
 
 def create_team(user, data, logo=None) -> Team:
+    from apps.accounts.legal import require_tick
     from apps.accounts.models import Membership
 
     if user.is_league_staff:
@@ -304,6 +305,11 @@ def create_team(user, data, logo=None) -> Team:
         raise ValidationError(
             {"detail": f"You're already on {on.team.name}. Leave it before creating a team."}
         )
+    require_tick(
+        data,
+        "players_agreed",
+        "Tick to confirm every player agreed to join and to their game UID being used.",
+    )
     fields, rows = _validate(data, None)
     check_logo(logo)
     try:

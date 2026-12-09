@@ -30,6 +30,7 @@ urlpatterns = [
         name="password-reset-confirm",
     ),
     path("me", views.MeView.as_view(), name="me"),
+    path("me/consent", views.ConsentView.as_view(), name="me-consent"),
     path("me/link-uid", views.LinkUidView.as_view(), name="me-link-uid"),
     path("me/join-team", joins.MyJoinRequestView.as_view(), name="me-join-team"),
     path("invites/<str:token>", views.InviteView.as_view(), name="invite"),

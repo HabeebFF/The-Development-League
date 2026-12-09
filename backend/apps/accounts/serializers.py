@@ -8,6 +8,7 @@ from rest_framework import serializers
 
 from apps.league.models import Player, Team
 
+from .legal import adult_or_refused, needs_consent
 from .models import Invite, Membership, PlayerClaim, StaffProfile, User
 
 
@@ -35,6 +36,8 @@ class MeSerializer(serializers.ModelSerializer):
     can_watch_replays = serializers.SerializerMethodField()
     scrim_team_ids = serializers.SerializerMethodField()
     display_name_next_change = serializers.SerializerMethodField()
+    is_adult = serializers.SerializerMethodField()
+    needs_consent = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -52,8 +55,17 @@ class MeSerializer(serializers.ModelSerializer):
             "pending_uid_claim",
             "can_watch_replays",
             "scrim_team_ids",
+            "age_group",
+            "is_adult",
+            "needs_consent",
         ]
-        read_only_fields = ["id", "email"]
+        read_only_fields = ["id", "email", "age_group"]
+
+    def get_is_adult(self, user: User) -> bool:
+        return adult_or_refused(user) is None
+
+    def get_needs_consent(self, user: User) -> bool:
+        return needs_consent(user)
 
     def get_staff_role(self, user: User) -> str | None:
         if user.is_superuser:

@@ -407,6 +407,7 @@ def _refused(exc: MarketError) -> Response:
     code = {
         "not_found": status.HTTP_404_NOT_FOUND,
         "not_allowed": status.HTTP_403_FORBIDDEN,
+        "age_required": status.HTTP_403_FORBIDDEN,
         "uid_pending": status.HTTP_403_FORBIDDEN,
         "odds_changed": status.HTTP_409_CONFLICT,
         "key_reused": status.HTTP_409_CONFLICT,

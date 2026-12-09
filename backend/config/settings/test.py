@@ -22,3 +22,6 @@ PREDICTIONS_DAILY_BONUS = 0
 
 # DC for playing would change the balances older tests check; its own tests switch it on.
 DC_MATCH_REWARDS = False
+
+# Age and consent checks would refuse the older tests' users; their own tests switch them on.
+LEGAL_CHECKS = False
