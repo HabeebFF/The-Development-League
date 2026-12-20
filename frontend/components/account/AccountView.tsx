@@ -12,6 +12,7 @@ import { SkeletonRows } from "../league/Loading";
 import PlayerAvatar from "../ui/PlayerAvatar";
 
 import MatchEarnings from "../dc/MatchEarnings";
+import SocialPosts from "../socials/SocialPosts";
 
 import CardPhoto from "./CardPhoto";
 import JoinTeam from "./JoinTeam";
@@ -120,6 +121,8 @@ export default function AccountView() {
       {player && !isStaff && <CardPhoto />}
 
       {player && !isStaff && <MatchEarnings />}
+
+      {player && !isStaff && <SocialPosts only="me" />}
 
       <DisplayName
         current={me.display_name}

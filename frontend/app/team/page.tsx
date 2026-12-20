@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import TeamScrims from "@/components/scrims/TeamScrims";
+import SocialPosts from "@/components/socials/SocialPosts";
 import JoinRequests from "@/components/team/JoinRequests";
 import TeamIgl from "@/components/team/TeamIgl";
 import TeamTournaments from "@/components/team/TeamTournaments";
@@ -53,6 +54,12 @@ export default function TeamHome() {
       {membership && <TeamScrims slug={membership.team.slug} />}
 
       {membership && <TeamTournaments slug={membership.team.slug} />}
+
+      {membership && (
+        <div className="mt-6">
+          <SocialPosts only="team" />
+        </div>
+      )}
 
       {membership && <TeamIgl slug={membership.team.slug} canPick={membership.role === "MANAGER" || !!me.staff_role} />}
 

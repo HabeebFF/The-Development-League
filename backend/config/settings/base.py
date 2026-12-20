@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "apps.scrims",
     "apps.shop",
     "apps.tournaments",
+    "apps.socials",
     "apps.dc",
 ]
 
@@ -291,6 +292,11 @@ CELERY_BEAT_SCHEDULE = {
     "dc-crown-month": {
         "task": "apps.dc.tasks.crown_task",
         "schedule": crontab(minute=20, hour=0),
+    },
+    # Approved TikTok posts that were deleted since stop counting.
+    "socials-recheck-tiktok": {
+        "task": "apps.socials.tasks.recheck_tiktok_task",
+        "schedule": crontab(minute=40, hour=2),
     },
     "coach-catch-up-reviews": {
         "task": "apps.coach.tasks.catch_up_reviews_task",
