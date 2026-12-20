@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 
-import { gateText, type MonthlyPage, naira, poolText, weekText } from "@/lib/monthly";
+import { api } from "@/lib/api";
+import { gateText, type MonthlyPage, naira, type Pot, potFill, poolText, weekText } from "@/lib/monthly";
 import { useApi } from "@/lib/useApi";
 
 import { SkeletonRows } from "./Loading";
@@ -91,6 +93,17 @@ export default function MonthlyRoad() {
         </div>
 
         <div className="space-y-6">
+          {road.pots && !road.pool_fixed && (
+            <div className="card p-4">
+              <h2 className="font-display text-2xl uppercase">The prize pool</h2>
+              <p className="mt-1 text-xs text-muted">
+                Grows with this Road&apos;s reach on each platform (views, likes, comments, shares). Each platform fills its own pot, up to{" "}
+                {naira(road.pots.instagram.cap)}. Bought numbers don&apos;t count.
+              </p>
+              <PotMeter name="Instagram" pot={road.pots.instagram} />
+              <PotMeter name="TikTok" pot={road.pots.tiktok} />
+            </div>
+          )}
           <div className="card p-4">
             <h2 className="font-display text-2xl uppercase">Prizes</h2>
             {road.pool ? (
@@ -109,7 +122,7 @@ export default function MonthlyRoad() {
                 )}
               </ul>
             ) : (
-              <p className="mt-2 text-sm text-muted">This month&apos;s reach builds next month&apos;s prize pool, up to ₦1,500,000.</p>
+              <p className="mt-2 text-sm text-muted">This Road&apos;s reach builds the prize pool, up to ₦1,500,000.</p>
             )}
           </div>
           <div className="card p-4 text-sm">
@@ -124,6 +137,55 @@ export default function MonthlyRoad() {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+function PotMeter({ name, pot }: { name: string; pot: Pot }) {
+  const [reported, setReported] = useState<Record<number, string>>({});
+  async function report(id: number) {
+    try {
+      await api(`/socials/posts/${id}/report`, { method: "POST", body: { reason: "Numbers look bought" } });
+      setReported((r) => ({ ...r, [id]: "Reported. Staff will check it." }));
+    } catch (e) {
+      setReported((r) => ({ ...r, [id]: e instanceof Error ? e.message : "Sign in to report." }));
+    }
+  }
+  return (
+    <div className="mt-4">
+      <div className="flex justify-between text-sm">
+        <b>{name}</b>
+        <b className="text-accent">{naira(pot.naira)}</b>
+      </div>
+      <div className="mt-1 h-2 overflow-hidden rounded-full bg-panel-2" role="meter" aria-valuemin={0} aria-valuemax={pot.cap} aria-valuenow={pot.naira} aria-label={`${name} pot`}>
+        <div className="h-full bg-accent" style={{ width: `${potFill(pot) * 100}%` }} />
+      </div>
+      <p className="mt-1 text-xs text-muted">
+        {pot.mode === "reach"
+          ? `${pot.points.toLocaleString("en-US")} reach points from ${pot.posts} posts`
+          : `No accounts connected yet: ₦1,000 a post (${pot.posts} posts)`}
+      </p>
+      {pot.top.length > 0 && (
+        <ul className="mt-2 space-y-1 text-xs">
+          {pot.top.map((p) => (
+            <li key={p.id} className="flex items-center gap-2">
+              <a href={p.url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate">
+                {p.owner}
+              </a>
+              <span className="text-muted">{p.points.toLocaleString("en-US")} pts</span>
+              {reported[p.id] ? (
+                <span className="text-muted">{reported[p.id]}</span>
+              ) : (
+                p.flag === "" && (
+                  <button type="button" className="text-muted underline" onClick={() => report(p.id)}>
+                    Report
+                  </button>
+                )
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

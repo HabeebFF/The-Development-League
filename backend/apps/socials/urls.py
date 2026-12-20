@@ -24,4 +24,16 @@ urlpatterns = [
         views.StaffHandleView.as_view(),
         name="admin-socials-handle",
     ),
+    path(
+        "admin/socials/posts/<int:pk>/flag",
+        views.StaffFlagView.as_view(),
+        name="admin-socials-flag",
+    ),
+    path("socials/posts/<int:pk>/report", views.ReportView.as_view(), name="social-report"),
+    path("socials/connect", views.ConnectView.as_view(), name="social-connect"),
+    path(
+        "socials/connect/<str:platform>/callback",
+        views.ConnectCallbackView.as_view(),
+        name="social-connect-callback",
+    ),
 ]

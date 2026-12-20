@@ -147,6 +147,12 @@ PUBLIC_SIGNUP = env_bool("PUBLIC_SIGNUP", False)
 # "Continue with Google": the OAuth client ID from Google Cloud (it is public, not a secret).
 # Empty hides the Google button.
 GOOGLE_CLIENT_ID = env("GOOGLE_CLIENT_ID", "") or ""
+
+# Connect Instagram / TikTok (monthly tournament reach). Empty = the buttons say "not set up".
+INSTAGRAM_APP_ID = env("INSTAGRAM_APP_ID", "") or ""
+INSTAGRAM_APP_SECRET = env("INSTAGRAM_APP_SECRET", "") or ""
+TIKTOK_CLIENT_KEY = env("TIKTOK_CLIENT_KEY", "") or ""
+TIKTOK_CLIENT_SECRET = env("TIKTOK_CLIENT_SECRET", "") or ""
 # Virtual-coin predictions: play money only, no buying or cashing out. Off until switched on.
 PREDICTIONS_ENABLED = env_bool("PREDICTIONS_ENABLED", False)
 PREDICTIONS_INITIAL_COINS = int(env("PREDICTIONS_INITIAL_COINS", "1000"))
@@ -293,6 +299,11 @@ CELERY_BEAT_SCHEDULE = {
     "dc-crown-month": {
         "task": "apps.dc.tasks.crown_task",
         "schedule": crontab(minute=20, hour=0),
+    },
+    # Connected accounts: new TDL posts and every post's numbers, once a day (06:00 Lagos).
+    "socials-sync": {
+        "task": "apps.socials.tasks.sync_task",
+        "schedule": crontab(minute=0, hour=5),
     },
     # Approved TikTok posts that were deleted since stop counting.
     "socials-recheck-tiktok": {

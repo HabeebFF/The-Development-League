@@ -33,3 +33,11 @@ test("how far from the prediction race", async () => {
   assert.equal(toEnter({ picks: 30, nights: 8 }, rules), "");
   assert.equal(percent(0.7432), "74.3%");
 });
+
+test("pots and fair play", async () => {
+  const { potFill, gateText } = await import("./monthly.ts");
+  assert.equal(potFill({ naira: 375000, cap: 750000 }), 0.5);
+  assert.equal(potFill({ naira: 900000, cap: 750000 }), 1);
+  const rules = { min_matches: 6, posts_per_week: { team: 3, player: 2 } };
+  assert.equal(gateText({ gates: { roster: true, matches: true, posts: true, not_suspended: true, fair_play: false } }, rules), "bought numbers on 2+ posts");
+});

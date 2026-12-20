@@ -1,6 +1,14 @@
 // Socials: teams' and players' Instagram and TikTok posts for the monthly tournament.
 
-export type Handle = { id: number; platform: "IG" | "TT"; handle: string; locked: boolean };
+export type Handle = {
+  id: number;
+  platform: "IG" | "TT";
+  handle: string;
+  locked: boolean;
+  connected: boolean;
+  last_sync_at: string | null;
+  sync_error: string;
+};
 
 export type SocialPost = {
   id: number;
@@ -17,6 +25,8 @@ export type SocialPost = {
   owner_kind: "team" | "player";
   team: string | null;
   created_at: string;
+  flag: "" | "FLAGGED" | "CLEARED" | "FAKE";
+  flag_reason: string;
 };
 
 export type WeekProgress = { week: string; instagram: number; tiktok: number; posts: number; target: number; met: boolean };
@@ -37,6 +47,7 @@ export type SocialSettings = {
   tiktok_handle: string;
   team_posts_per_week: number;
   player_posts_per_week: number;
+  connect?: { instagram: boolean; tiktok: boolean };
 };
 
 export type MySocials = {
@@ -49,7 +60,7 @@ export type MySocials = {
 
 export type StaffQueue = {
   settings: SocialSettings;
-  counts: { waiting: number; instagram: number; tiktok: number };
+  counts: { waiting: number; instagram: number; tiktok: number; flagged: number };
   results: SocialPost[];
 };
 
@@ -81,4 +92,21 @@ export function captionRule(s: SocialSettings): string {
     s.tiktok_handle && `@${s.tiktok_handle} on TikTok`,
   ].filter(Boolean);
   return `#${s.hashtag}${tags.length ? ` and tag ${tags.join(", ")}` : " and tag TDL"}`;
+}
+
+/** What the Connect line under a handle says. */
+export function connectText(h: Pick<Handle, "connected" | "last_sync_at" | "sync_error">, now = Date.now()): string {
+  if (!h.connected) return "Not connected: paste your post links below.";
+  if (h.sync_error) return "Connected, but the last check failed. Connect again.";
+  if (!h.last_sync_at) return "Connected. Your posts are read every morning at 6 AM.";
+  const hours = Math.round((now - new Date(h.last_sync_at).getTime()) / 3600000);
+  return `Connected · posts read ${hours < 1 ? "just now" : hours < 24 ? `${hours}h ago` : `${Math.round(hours / 24)}d ago`}`;
+}
+
+/** A post's flag in plain words for staff and owners. */
+export function flagText(p: Pick<SocialPost, "flag" | "flag_reason">): string {
+  if (p.flag === "FLAGGED") return `Numbers being checked${p.flag_reason ? ` · ${p.flag_reason}` : ""}`;
+  if (p.flag === "FAKE") return "Bought numbers: doesn't count";
+  if (p.flag === "CLEARED") return "Checked: counts in full";
+  return "";
 }

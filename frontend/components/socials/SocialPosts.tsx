@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { api } from "@/lib/api";
-import { captionRule, type MySocials, type OwnerBlock, platformName, postsText, statusText, weekLabel } from "@/lib/socials";
+import { captionRule, connectText, flagText, type Handle, type MySocials, type OwnerBlock, platformName, postsText, statusText, weekLabel } from "@/lib/socials";
 
 /** Socials and post links for the monthly tournament: on My account the player's own block
  * (and their team's, for its manager or linked players); on the Team page only the team's. */
@@ -18,6 +18,17 @@ export default function SocialPosts({ only }: { only?: "me" | "team" }) {
   }, []);
   useEffect(load, [load]);
 
+  // Back from the Instagram/TikTok sign-in page (shown once the socials load, so only in the browser).
+  const [back] = useState(readBack);
+  useEffect(() => {
+    if (!back) return;
+    const q = new URLSearchParams(window.location.search);
+    q.delete("connected");
+    q.delete("connect_error");
+    const rest = q.toString();
+    window.history.replaceState(null, "", `${window.location.pathname}${rest ? `?${rest}` : ""}`);
+  }, [back]);
+
   if (!data) return error ? <p className="text-sm text-bad">{error}</p> : null;
   const blocks = [
     only !== "team" && data.me ? { block: data.me, canEdit: true } : null,
@@ -27,11 +38,21 @@ export default function SocialPosts({ only }: { only?: "me" | "team" }) {
 
   return (
     <div className="space-y-4">
+      {back && <p className={`card p-3 text-sm ${back.ok ? "text-ok" : "text-bad"}`}>{back.text}</p>}
       {blocks.map(({ block, canEdit }) => (
         <OwnerCard key={`${block.kind}-${block.id}`} data={data} block={block} canEdit={canEdit} onChange={load} />
       ))}
     </div>
   );
+}
+
+function readBack(): { ok: boolean; text: string } | null {
+  if (typeof window === "undefined") return null;
+  const q = new URLSearchParams(window.location.search);
+  const ok = q.get("connected");
+  const bad = q.get("connect_error");
+  if (ok) return { ok: true, text: `${ok} connected. Your tagged posts are added automatically every morning.` };
+  return bad ? { ok: false, text: bad } : null;
 }
 
 function OwnerCard({ data, block, canEdit, onChange }: { data: MySocials; block: OwnerBlock; canEdit: boolean; onChange: () => void }) {
@@ -103,6 +124,25 @@ function OwnerCard({ data, block, canEdit, onChange }: { data: MySocials; block:
           Save handles
         </button>
       )}
+      {canEdit && (block.handles.instagram || block.handles.tiktok) && (
+        <div className="mt-4 space-y-2 rounded-lg border border-line p-3">
+          <p className="text-xs text-muted">
+            Connect your accounts so your reach counts towards the prize pool. Tagged posts are then added for you every morning, and only
+            the numbers are read: the site can&apos;t post or change anything.
+          </p>
+          {[block.handles.instagram, block.handles.tiktok].map((h) =>
+            h ? (
+              <ConnectRow
+                key={h.id}
+                handle={h}
+                available={!!data.settings.connect?.[h.platform === "IG" ? "instagram" : "tiktok"]}
+                busy={busy}
+                run={run}
+              />
+            ) : null,
+          )}
+        </div>
+      )}
 
       {thisWeek && (
         <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -161,6 +201,7 @@ function OwnerCard({ data, block, canEdit, onChange }: { data: MySocials; block:
               </a>
               <span className={`text-xs ${p.status === "APPROVED" ? "text-ok" : p.status === "PENDING" ? "text-accent" : "text-bad"}`}>
                 {statusText(p)}
+                {p.flag && <span className={`block ${p.flag === "FAKE" ? "text-bad" : "text-muted"}`}>{flagText(p)}</span>}
               </span>
               {p.status !== "APPROVED" && (
                 <button
@@ -175,6 +216,51 @@ function OwnerCard({ data, block, canEdit, onChange }: { data: MySocials; block:
             </li>
           ))}
         </ul>
+      )}
+    </div>
+  );
+}
+
+function ConnectRow({
+  handle,
+  available,
+  busy,
+  run,
+}: {
+  handle: Handle;
+  available: boolean;
+  busy: boolean;
+  run: (action: () => Promise<unknown>, done?: string) => Promise<void>;
+}) {
+  const name = platformName(handle.platform);
+  const connect = () =>
+    run(async () => {
+      const { url } = await api<{ url: string }>("/socials/connect", { method: "POST", body: { handle: handle.id } });
+      window.location.assign(url);
+    });
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="chip">{handle.platform}</span>
+      <span className="min-w-0 flex-1">
+        @{handle.handle}
+        <span className={`block text-xs ${handle.sync_error ? "text-bad" : handle.connected ? "text-ok" : "text-muted"}`}>
+          {available || handle.connected ? connectText(handle) : `Connecting ${name} opens soon. Paste links for now.`}
+        </span>
+      </span>
+      {available && (!handle.connected || handle.sync_error) && (
+        <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={connect}>
+          Connect {name}
+        </button>
+      )}
+      {handle.connected && (
+        <button
+          type="button"
+          className="text-xs text-muted underline"
+          disabled={busy}
+          onClick={() => run(() => api("/socials/connect", { method: "DELETE", body: { handle: handle.id } }), "Disconnected.")}
+        >
+          Disconnect
+        </button>
       )}
     </div>
   );
