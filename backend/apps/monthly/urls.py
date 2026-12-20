@@ -19,4 +19,10 @@ urlpatterns = [
         views.StaffNewTournamentView.as_view(),
         name="admin-monthly-tournament",
     ),
+    path("monthly/prediction-prize", views.PredictionPrizeView.as_view(), name="prediction-prize"),
+    path(
+        "admin/monthly/prediction-prize",
+        views.StaffPredictionPrizeView.as_view(),
+        name="admin-prediction-prize",
+    ),
 ]

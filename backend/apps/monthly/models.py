@@ -7,6 +7,8 @@ monthly tournament's semi-finals; everyone else can register for the open qualif
 
 from __future__ import annotations
 
+from decimal import Decimal
+
 from django.db import models
 
 from common.models import TimeStampedModel
@@ -50,3 +52,29 @@ class Road(TimeStampedModel):
 
     def __str__(self) -> str:
         return self.name
+
+
+class PredictionPrize(TimeStampedModel):
+    """The month's ₦100k for the best prediction accuracy (paid on top of the tournament pool,
+    outside the site). DC is never bought or turned into naira: this is a free skill contest."""
+
+    month = models.DateField(unique=True, help_text="The 1st of the month")
+    amount = models.PositiveIntegerField(default=100_000, help_text="Naira")
+    min_picks = models.PositiveSmallIntegerField(default=30)
+    min_nights = models.PositiveSmallIntegerField(default=8)
+    min_odds = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("1.50"))
+    winner = models.ForeignKey(
+        "accounts.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    confirmed_by = models.ForeignKey(
+        "accounts.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    paid_at = models.DateTimeField(null=True, blank=True)
+    note = models.CharField(max_length=200, blank=True, help_text="e.g. bank name checked")
+
+    class Meta:
+        ordering = ["-month"]
+
+    def __str__(self) -> str:
+        return f"Prediction prize {self.month:%B %Y}"

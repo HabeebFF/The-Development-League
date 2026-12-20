@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { api } from "@/lib/api";
-import { naira, type Road } from "@/lib/monthly";
+import { naira, percent, type PredictionPrize, type Road } from "@/lib/monthly";
 
 type StaffT = { name: string; slug: string; stages: { id: number; name: string }[]; registration: { current_stage: number } };
 type StageTop = { stage?: { id: number; name: string }; qualify_count: number; table: { team: { id: number; name: string }; group: string | null; group_rank: number; points: number; through: boolean }[] };
@@ -44,6 +44,7 @@ export default function MonthlyManager() {
       {(roads ?? []).map((r) => (
         <RoadCard key={r.slug} road={r} run={run} />
       ))}
+      <PrizeAdmin />
     </div>
   );
 }
@@ -233,6 +234,81 @@ function NewTournament({ roads, onSave }: { roads: Road[]; onSave: (body: object
           Make tournament
         </button>
       </div>
+    </div>
+  );
+}
+
+function PrizeAdmin() {
+  const lastMonth = () => {
+    const d = new Date();
+    d.setUTCDate(1);
+    d.setUTCMonth(d.getUTCMonth() - 1);
+    return d.toISOString().slice(0, 7);
+  };
+  const [month, setMonth] = useState(lastMonth);
+  const [data, setData] = useState<(PredictionPrize & { others: PredictionPrize["racing"] }) | null>(null);
+  const [note, setNote] = useState("");
+  const [msg, setMsg] = useState<string | null>(null);
+  const load = useCallback(() => {
+    api<PredictionPrize & { others: PredictionPrize["racing"] }>(`/admin/monthly/prediction-prize?month=${month}`)
+      .then(setData)
+      .catch((e) => setMsg(e.message));
+  }, [month]);
+  useEffect(load, [load]);
+  async function act(body: object) {
+    setMsg(null);
+    try {
+      await api("/admin/monthly/prediction-prize", { method: "POST", body: { month, ...body } });
+      load();
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "That didn't work.");
+    }
+  }
+  return (
+    <div className="card p-5 text-sm">
+      <h2 className="font-display text-2xl uppercase">Prediction prize</h2>
+      <p className="text-muted">
+        Best accuracy of the month, fans only, paid outside the site. Confirm once the month is over and the winner&apos;s name matches their
+        bank account.
+      </p>
+      <div className="mt-3 flex flex-wrap items-end gap-2">
+        <input className="input w-40" type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
+        <input className="input w-64" placeholder="Note (e.g. bank name checked)" value={note} onChange={(e) => setNote(e.target.value)} />
+      </div>
+      {msg && <p className="mt-2 text-bad">{msg}</p>}
+      {data && (
+        <>
+          <p className="mt-3">
+            {naira(data.prize.amount)} · winner: <b>{data.prize.winner ?? "not confirmed"}</b>
+            {data.prize.paid_at ? " · paid" : ""}
+          </p>
+          <div className="mt-2 flex gap-2">
+            {data.prize.winner && (
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => act({ action: data.prize.paid_at ? "unpaid" : "paid" })}>
+                {data.prize.paid_at ? "Mark not paid" : "Mark paid"}
+              </button>
+            )}
+          </div>
+          <ul className="mt-3 divide-y divide-line">
+            {data.racing.map((r) => (
+              <li key={r.user_id} className="flex items-center gap-3 py-1.5">
+                <span className="w-6 text-muted">{r.rank}</span>
+                <span className="flex-1">{r.name}</span>
+                <span>{percent(r.accuracy)}</span>
+                <span className="text-muted">
+                  {r.picks} picks · {r.nights} nights
+                </span>
+                {!data.prize.paid_at && (
+                  <button type="button" className="btn btn-primary btn-sm" onClick={() => act({ action: "confirm", user_id: r.user_id, note })}>
+                    Confirm winner
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+          {data.racing.length === 0 && <p className="mt-2 text-muted">Nobody is in the race for this month.</p>}
+        </>
+      )}
     </div>
   );
 }

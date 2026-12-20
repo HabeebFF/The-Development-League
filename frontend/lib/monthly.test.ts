@@ -25,3 +25,11 @@ test("money", () => {
   assert.equal(naira(1000000), "₦1,000,000");
   assert.equal(poolText(null), "Built from reach");
 });
+
+test("how far from the prediction race", async () => {
+  const { toEnter, percent } = await import("./monthly.ts");
+  const rules = { min_picks: 30, min_nights: 8 };
+  assert.equal(toEnter({ picks: 24, nights: 7 }, rules), "6 more picks and 1 more night to enter the race");
+  assert.equal(toEnter({ picks: 30, nights: 8 }, rules), "");
+  assert.equal(percent(0.7432), "74.3%");
+});

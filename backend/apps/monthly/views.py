@@ -197,3 +197,108 @@ class StaffNewTournamentView(APIView):
         except (RoadError, TournamentError) as exc:
             _err(exc)
         return Response({"name": t.name, "slug": t.slug}, status=201)
+
+
+# -- the ₦100k prediction prize ------------------------------------------------------------------
+
+
+def _month(value) -> dt.date:
+    from apps.predictions.services import lagos_today
+
+    if not value:
+        return lagos_today().replace(day=1)
+    try:
+        return dt.date.fromisoformat(f"{value}-01" if len(str(value)) == 7 else str(value))
+    except ValueError:
+        raise ValidationError({"month": "Use YYYY-MM."}) from None
+
+
+def _prize(p) -> dict:
+    return {
+        "month": p.month,
+        "amount": p.amount,
+        "min_picks": p.min_picks,
+        "min_nights": p.min_nights,
+        "min_odds": str(p.min_odds),
+        "winner": (p.winner.display_name or "Fan") if p.winner_id else None,
+        "confirmed_at": p.confirmed_at,
+        "paid_at": p.paid_at,
+    }
+
+
+def _row(r: dict, staff: bool) -> dict:
+    out = {
+        "rank": r.get("rank"),
+        "name": r["name"],
+        "picks": r["picks"],
+        "won": r["won"],
+        "nights": r["nights"],
+        "accuracy": r["accuracy"],
+        "in_race": r["in_race"],
+        "fan": r["fan"],
+    }
+    if staff:
+        out["user_id"] = r["user_id"]
+    return out
+
+
+class PredictionPrizeView(APIView):
+    """GET ?month=YYYY-MM: the race (top 20 in it) and where I stand."""
+
+    permission_classes = [PublicRead]
+
+    def get(self, request):
+        from . import prize as pz
+
+        data = pz.race(_month(request.query_params.get("month")))
+        me = None
+        if request.user and request.user.is_authenticated:
+            mine = next((r for r in data["rows"] if r["user_id"] == request.user.pk), None)
+            me = _row(mine, False) if mine else {"picks": 0, "won": 0, "nights": 0, "accuracy": 0}
+            me["fan"] = request.user.pk not in pz.not_fans()
+        return Response(
+            {
+                "prize": _prize(data["prize"]),
+                "racing": [_row(r, False) for r in data["racing"][:20]],
+                "me": me,
+            }
+        )
+
+
+class StaffPredictionPrizeView(APIView):
+    """GET ?month: the full race. POST {month, action: confirm|paid|unpaid, user_id?, note?}."""
+
+    permission_classes = [IsStaff]
+
+    def get(self, request):
+        from . import prize as pz
+
+        data = pz.race(_month(request.query_params.get("month")))
+        return Response(
+            {
+                "prize": _prize(data["prize"]),
+                "racing": [_row(r, True) for r in data["racing"]],
+                "others": [_row(r, True) for r in data["rows"] if not (r["in_race"] and r["fan"])],
+            }
+        )
+
+    def post(self, request):
+        from . import prize as pz
+
+        month = _month(request.data.get("month"))
+        action = request.data.get("action")
+        try:
+            if action == "confirm":
+                p = pz.confirm(
+                    month,
+                    request.user,
+                    request.data.get("user_id"),
+                    str(request.data.get("note", "")),
+                )
+            elif action in ("paid", "unpaid"):
+                p = pz.mark_paid(pz.prize_for(month), action == "paid")
+            else:
+                raise ValidationError({"action": "confirm, paid or unpaid"})
+        except pz.PrizeError as exc:
+            _err(exc)
+        return Response(_prize(p))
