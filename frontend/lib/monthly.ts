@@ -19,7 +19,7 @@ export type RoadRow = {
   seed: boolean;
 };
 
-export type PrizeRow = { key: string; label: string; cash: number; dc: number };
+export type PrizeLine = { key: string; label: string; cash: number; dc: number };
 
 export type Road = {
   name: string;
@@ -36,7 +36,7 @@ export type Road = {
   hashtag: string;
   tdl_handles: { instagram: string; tiktok: string };
   pool: number | null;
-  prizes: PrizeRow[];
+  prizes: PrizeLine[];
   content_prize: number | null;
   content_cash_paid: boolean;
   best_content: { id: number; name: string; slug: string } | null;
@@ -73,3 +73,24 @@ export function gateText(row: Pick<RoadRow, "gates">, road: Pick<Road, "min_matc
 
 /** The pool line: a fixed pool, or built from reach. */
 export const poolText = (pool: number | null) => (pool ? naira(pool) : "Built from reach");
+
+// -- The ₦100k prediction prize -----------------------------------------------------------
+
+export type PrizeRow = { rank: number | null; name: string; picks: number; won: number; nights: number; accuracy: number; in_race: boolean; fan: boolean; user_id?: number };
+
+export type PredictionPrize = {
+  prize: { month: string; amount: number; min_picks: number; min_nights: number; min_odds: string; winner: string | null; confirmed_at: string | null; paid_at: string | null };
+  racing: PrizeRow[];
+  me: (Partial<PrizeRow> & { picks: number; nights: number; accuracy: number; fan: boolean }) | null;
+};
+
+export const percent = (x: number) => `${(x * 100).toFixed(1)}%`;
+
+/** "6 more picks and 1 more night to enter the race", or "" once in. */
+export function toEnter(me: { picks: number; nights: number }, prize: { min_picks: number; min_nights: number }): string {
+  const picks = Math.max(0, prize.min_picks - me.picks);
+  const nights = Math.max(0, prize.min_nights - me.nights);
+  if (!picks && !nights) return "";
+  const parts = [picks && `${picks} more pick${picks === 1 ? "" : "s"}`, nights && `${nights} more night${nights === 1 ? "" : "s"}`].filter(Boolean);
+  return `${parts.join(" and ")} to enter the race`;
+}
