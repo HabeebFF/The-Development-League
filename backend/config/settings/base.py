@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "apps.shop",
     "apps.tournaments",
     "apps.socials",
+    "apps.monthly",
     "apps.dc",
 ]
 

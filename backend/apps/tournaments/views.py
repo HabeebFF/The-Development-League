@@ -111,6 +111,8 @@ def registration_data(t: Tournament) -> dict:
         "advanced_at": t.advanced_at,
         "qualifier": {"id": q.pk, "name": q.name} if q else None,
         "final": {"id": services.final_stage(t).pk, "name": services.final_stage(t).name},
+        "current_stage": entries.current_stage(t).pk,
+        "advance_counts": t.advance_counts or {},
     }
 
 
@@ -409,13 +411,28 @@ class StaffRemoveEntryView(APIView):
 
 
 class AdvanceView(APIView):
-    """GET: the qualifier table and who goes through. POST {teams?}: send them to the final."""
+    """GET ?stage=id: a stage's table (the qualifier by default) and who goes through.
+    POST {teams?, stage?}: send them to the next stage."""
 
     permission_classes = [IsStaff]
 
+    def _stage(self, t: Tournament, value) -> Stage | None:
+        if value in (None, ""):
+            return None
+        return get_object_or_404(Stage, pk=value, season=t.season)
+
     def get(self, request, slug):
         t = get_object_or_404(Tournament, slug=slug)
-        return Response({"qualify_count": t.qualify_count, "table": entries.qualifier_top(t)})
+        stage = self._stage(t, request.query_params.get("stage")) or entries.qualifier_stage(t)
+        if stage is None:
+            return Response({"qualify_count": t.qualify_count, "table": []})
+        return Response(
+            {
+                "stage": {"id": stage.pk, "name": stage.name},
+                "qualify_count": entries.advance_count(t, stage),
+                "table": entries.stage_top(t, stage),
+            }
+        )
 
     def post(self, request, slug):
         t = get_object_or_404(Tournament, slug=slug)
@@ -424,12 +441,45 @@ class AdvanceView(APIView):
             not isinstance(ids, list) or not all(isinstance(i, int) for i in ids)
         ):
             raise ValidationError({"teams": "Pick the teams."})
+        stage = self._stage(t, request.data.get("stage"))
         try:
-            entries.advance(t, request.user, ids)
+            entries.advance(t, request.user, ids, stage=stage)
         except TournamentError as exc:
             _err(exc)
         t.refresh_from_db()
         return Response(tournament_data(t))
+
+
+class GroupsView(APIView):
+    """POST {stage, count, order?}: split a stage's teams into groups (snake-seeded)."""
+
+    permission_classes = [IsStaff]
+
+    def post(self, request, slug):
+        t = get_object_or_404(Tournament, slug=slug)
+        stage = get_object_or_404(Stage, pk=request.data.get("stage"), season=t.season)
+        try:
+            count = int(request.data.get("count", 0))
+        except (TypeError, ValueError):
+            raise ValidationError({"count": "How many groups?"}) from None
+        order = request.data.get("order")
+        if order is not None and not (
+            isinstance(order, list) and all(isinstance(i, int) for i in order)
+        ):
+            raise ValidationError({"order": "Team ids, best first."})
+        try:
+            groups = entries.make_groups(t, stage, count, order)
+        except TournamentError as exc:
+            _err(exc)
+        return Response(
+            {
+                "stage": stage.pk,
+                "groups": [
+                    {"id": g.pk, "name": g.name, "teams": [_team(x) for x in g.teams.all()]}
+                    for g in groups
+                ],
+            }
+        )
 
 
 class CancelView(APIView):

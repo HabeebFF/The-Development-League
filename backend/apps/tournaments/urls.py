@@ -30,6 +30,11 @@ urlpatterns = [
         name="admin-tournament-qualifier",
     ),
     path(
+        "admin/tournaments/<slug:slug>/groups",
+        views.GroupsView.as_view(),
+        name="admin-tournament-groups",
+    ),
+    path(
         "admin/tournaments/<slug:slug>/entries",
         views.StaffEntriesView.as_view(),
         name="admin-tournament-entries",

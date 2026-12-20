@@ -1,0 +1,52 @@
+"""The monthly tournament's Road: four weeks of scrims and posts that pick next month's seeds.
+
+A Road scores every approved team out of 100: TDL results (average scrim points per match),
+team-account posts and its best players' posts. Its top teams go straight into the next
+monthly tournament's semi-finals; everyone else can register for the open qualifier.
+"""
+
+from __future__ import annotations
+
+from django.db import models
+
+from common.models import TimeStampedModel
+
+
+class Road(TimeStampedModel):
+    name = models.CharField(max_length=80, help_text='e.g. "Road to February 2027"')
+    slug = models.SlugField(max_length=90, unique=True)
+    starts_on = models.DateField(help_text="A Monday (Lagos time)")
+    weeks = models.PositiveSmallIntegerField(default=4)
+    results_weight = models.PositiveSmallIntegerField(default=60)
+    team_posts_weight = models.PositiveSmallIntegerField(default=25)
+    player_posts_weight = models.PositiveSmallIntegerField(default=15)
+    best_players = models.PositiveSmallIntegerField(
+        default=4, help_text="Players whose posts count for the team (its best posters)"
+    )
+    min_matches = models.PositiveSmallIntegerField(default=6)
+    seeds = models.PositiveSmallIntegerField(
+        default=12, help_text="Top teams that go straight into the semi-finals"
+    )
+    missed_weeks_allowed = models.PositiveSmallIntegerField(default=1)
+    tournament = models.ForeignKey(
+        "tournaments.Tournament",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="roads",
+        help_text="The tournament this Road seeds",
+    )
+    pool_naira = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        help_text="A fixed prize pool for the next tournament (empty: built from reach)",
+    )
+    seeded_at = models.DateTimeField(null=True, blank=True)
+    seeded_teams = models.JSONField(default=list, blank=True, help_text="Team ids, frozen")
+    content_cash_paid = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["-starts_on"]
+
+    def __str__(self) -> str:
+        return self.name
