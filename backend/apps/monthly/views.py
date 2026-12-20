@@ -26,7 +26,8 @@ def _err(exc: Exception):
 
 def road_data(road: Road, *, with_table: bool = True) -> dict:
     rows = services.table(road) if with_table else []
-    pool = road.pool_naira
+    pots = services.pool(road)
+    pool = pots["naira"]
     t = road.tournament
     content = services.best_content(rows) if rows else None
     conf = SocialSettings.get()
@@ -49,6 +50,8 @@ def road_data(road: Road, *, with_table: bool = True) -> dict:
         "hashtag": conf.hashtag,
         "tdl_handles": {"instagram": conf.instagram_handle, "tiktok": conf.tiktok_handle},
         "pool": pool,
+        "pool_fixed": pots["fixed"],
+        "pots": {"instagram": pots["instagram"], "tiktok": pots["tiktok"]},
         "prizes": services.prize_rows(pool) if pool else [],
         "content_prize": services.content_prize(pool) if pool else None,
         "content_cash_paid": road.content_cash_paid,

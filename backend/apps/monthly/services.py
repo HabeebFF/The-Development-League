@@ -23,6 +23,7 @@ from django.utils import timezone
 from apps.league.models import Match, Player, Team
 from apps.results.models import TeamMatchResult
 from apps.scrims.services import active_suspension, local_tz
+from apps.socials import reach
 from apps.socials import services as socials
 from apps.tournaments import entries
 from apps.tournaments.models import Entry, Tournament
@@ -116,6 +117,7 @@ def table(road: Road) -> list[dict]:
     team_max = team_per * len(weeks)
     player_max = player_per * len(weeks)
     results = scrim_results(road)
+    strikes = reach.strikes_by_team(weeks)
     averages = [
         r["points"] / r["matches"] for r in results.values() if r["matches"] >= road.min_matches
     ]
@@ -138,12 +140,16 @@ def table(road: Road) -> list[dict]:
         player_avg = sum(best) / road.best_players if road.best_players else 0.0
         team_score = (team_posts / team_max) * road.team_posts_weight if team_max else 0.0
         player_score = (player_avg / player_max) * road.player_posts_weight if player_max else 0.0
+        fakes = strikes.get(team.pk, 0)
+        if fakes:  # a confirmed fake post: the team's social scores count 0 for this Road
+            team_score = player_score = 0.0
         suspended = active_suspension(team) is not None
         gates = {
             "roster": len(roster[team.pk]) >= 4,
             "matches": r["matches"] >= road.min_matches,
             "posts": weeks_met >= len(weeks) - road.missed_weeks_allowed,
             "not_suspended": not suspended,
+            "fair_play": fakes < 2,
         }
         rows.append(
             {
@@ -158,6 +164,7 @@ def table(road: Road) -> list[dict]:
                 "player_score": round(player_score, 1),
                 "all_posts": team_posts + sum(player_posts),
                 "weeks_met": weeks_met,
+                "fake_posts": fakes,
                 "gates": gates,
                 "eligible": all(gates.values()),
                 "score": round(res_score + team_score + player_score, 1),
@@ -173,6 +180,14 @@ def table(road: Road) -> list[dict]:
         for row in rows:
             row["seed"] = row["team"]["id"] in frozen
     return rows
+
+
+def pool(road: Road) -> dict:
+    """The tournament's prize pool: fixed by staff, or grown from this Road's reach
+    (each platform's pot up to its cap)."""
+    pots = reach.pool(road_weeks(road))
+    fixed = road.pool_naira is not None
+    return {"fixed": fixed, "naira": road.pool_naira if fixed else pots["total"], **pots}
 
 
 def best_content(rows: list[dict]) -> dict | None:

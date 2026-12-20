@@ -12,12 +12,26 @@ export type RoadRow = {
   player_score: number;
   all_posts: number;
   weeks_met: number;
-  gates: { roster: boolean; matches: boolean; posts: boolean; not_suspended: boolean };
+  gates: { roster: boolean; matches: boolean; posts: boolean; not_suspended: boolean; fair_play?: boolean };
+  fake_posts?: number;
   eligible: boolean;
   score: number;
   rank: number | null;
   seed: boolean;
 };
+
+export type Pot = {
+  platform: "IG" | "TT";
+  mode: "reach" | "posts";
+  posts: number;
+  points: number;
+  naira: number;
+  cap: number;
+  top: { id: number; url: string; owner: string; points: number; flag: string }[];
+};
+
+/** How full a pot is, 0 to 1. */
+export const potFill = (p: Pick<Pot, "naira" | "cap">) => (p.cap ? Math.min(1, p.naira / p.cap) : 0);
 
 export type PrizeLine = { key: string; label: string; cash: number; dc: number };
 
@@ -36,6 +50,8 @@ export type Road = {
   hashtag: string;
   tdl_handles: { instagram: string; tiktok: string };
   pool: number | null;
+  pool_fixed?: boolean;
+  pots?: { instagram: Pot; tiktok: Pot };
   prizes: PrizeLine[];
   content_prize: number | null;
   content_cash_paid: boolean;
@@ -68,6 +84,7 @@ export function gateText(row: Pick<RoadRow, "gates">, road: Pick<Road, "min_matc
   if (!g.roster) out.push("needs 4 players");
   if (!g.matches) out.push(`needs ${road.min_matches} scrim matches`);
   if (!g.posts) out.push(`team missed its ${road.posts_per_week.team} posts too often`);
+  if (g.fair_play === false) out.push("bought numbers on 2+ posts");
   return out.join(" · ");
 }
 

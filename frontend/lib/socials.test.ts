@@ -24,3 +24,13 @@ test("half posts and the caption rule", () => {
     "#thedevelopmentleague and tag @tdl.ig on Instagram, @tdl.tt on TikTok",
   );
 });
+
+test("connect line and flags", async () => {
+  const { connectText, flagText } = await import("./socials.ts");
+  assert.equal(connectText({ connected: false, last_sync_at: null, sync_error: "" }), "Not connected: paste your post links below.");
+  const now = Date.parse("2027-01-11T12:00:00Z");
+  assert.equal(connectText({ connected: true, last_sync_at: "2027-01-11T05:00:00Z", sync_error: "" }, now), "Connected · posts read 7h ago");
+  assert.match(connectText({ connected: true, last_sync_at: null, sync_error: "401" }), /failed/);
+  assert.equal(flagText({ flag: "FAKE", flag_reason: "" }), "Bought numbers: doesn't count");
+  assert.equal(flagText({ flag: "", flag_reason: "" }), "");
+});

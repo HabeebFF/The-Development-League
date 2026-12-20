@@ -7,6 +7,8 @@ public embed lookup gives the caption and the author); Instagram links are check
 
 from __future__ import annotations
 
+from decimal import Decimal
+
 from django.conf import settings
 from django.db import models
 
@@ -30,6 +32,18 @@ class SocialSettings(models.Model):
     )
     team_posts_per_week = models.PositiveSmallIntegerField(default=3)
     player_posts_per_week = models.PositiveSmallIntegerField(default=2)
+    # Reach: points per view/like/comment/share-or-save (Habeeb, 2026-12-20), and each
+    # platform's pot: naira = points / points_per_naira, up to the cap.
+    view_points = models.DecimalField(max_digits=6, decimal_places=2, default=Decimal("0.5"))
+    like_points = models.DecimalField(max_digits=6, decimal_places=2, default=Decimal("5"))
+    comment_points = models.DecimalField(max_digits=6, decimal_places=2, default=Decimal("10"))
+    share_points = models.DecimalField(max_digits=6, decimal_places=2, default=Decimal("10"))
+    ig_points_per_naira = models.DecimalField(max_digits=8, decimal_places=2, default=Decimal("3"))
+    tt_points_per_naira = models.DecimalField(max_digits=8, decimal_places=2, default=Decimal("3"))
+    pot_cap = models.PositiveIntegerField(default=750_000, help_text="Naira, each platform")
+    fallback_naira_per_post = models.PositiveIntegerField(
+        default=1000, help_text="Used for a platform with no connected accounts"
+    )
 
     class Meta:
         verbose_name_plural = "Social settings"
@@ -119,6 +133,19 @@ class SocialPost(TimeStampedModel):
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
     reviewed_at = models.DateTimeField(null=True, blank=True)
+    external_id = models.CharField(
+        max_length=40, blank=True, help_text="The platform's media id (connected accounts)"
+    )
+
+    class Flag(models.TextChoices):
+        NONE = "", "Not flagged"
+        FLAGGED = "FLAGGED", "Flagged: counts at the account's normal until checked"
+        CLEARED = "CLEARED", "Checked: real"
+        FAKE = "FAKE", "Confirmed fake: counts 0"
+
+    flag = models.CharField(max_length=8, choices=Flag.choices, blank=True)
+    flag_reason = models.CharField(max_length=300, blank=True)
+    flagged_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-week", "-created_at"]
@@ -128,3 +155,63 @@ class SocialPost(TimeStampedModel):
 
     def __str__(self) -> str:
         return f"{self.handle}: {self.post_id} ({self.status})"
+
+
+class SocialConnection(TimeStampedModel):
+    """A handle connected with the platform's sign-in, so the site can read its posts and
+    their numbers once a day. Tokens never leave the server."""
+
+    handle = models.OneToOneField(SocialHandle, on_delete=models.CASCADE, related_name="connection")
+    external_id = models.CharField(max_length=80, help_text="Instagram user id / TikTok open_id")
+    access_token = models.TextField()
+    refresh_token = models.TextField(blank=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    refresh_expires_at = models.DateTimeField(null=True, blank=True)
+    connected_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+"
+    )
+    last_sync_at = models.DateTimeField(null=True, blank=True)
+    last_error = models.CharField(max_length=300, blank=True)
+    audience = models.JSONField(
+        default=dict, blank=True, help_text="Follower countries, when the platform shares them"
+    )
+
+    def __str__(self) -> str:
+        return f"{self.handle} (connected)"
+
+
+class PostSnapshot(models.Model):
+    """A post's numbers on one day (kept for the jump checks and the staff graph)."""
+
+    post = models.ForeignKey(SocialPost, on_delete=models.CASCADE, related_name="snapshots")
+    taken_at = models.DateTimeField()
+    views = models.PositiveIntegerField(default=0)
+    likes = models.PositiveIntegerField(default=0)
+    comments = models.PositiveIntegerField(default=0)
+    good_comments = models.PositiveIntegerField(
+        default=0, help_text="Comments that count (Instagram: checked one by one)"
+    )
+    shares = models.PositiveIntegerField(default=0, help_text="Shares + saves")
+    comment_times = models.JSONField(
+        default=list, blank=True, help_text="When the comments came (Instagram), for bursts"
+    )
+
+    class Meta:
+        ordering = ["post", "taken_at"]
+
+    def __str__(self) -> str:
+        return f"{self.post_id} @ {self.taken_at:%Y-%m-%d}"
+
+
+class PostReport(models.Model):
+    """Someone reports a post's numbers as bought. Staff decide; nothing happens by itself."""
+
+    post = models.ForeignKey(SocialPost, on_delete=models.CASCADE, related_name="reports")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    reason = models.CharField(max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["post", "user"], name="one_report_per_user_post")
+        ]

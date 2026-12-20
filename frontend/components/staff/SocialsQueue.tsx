@@ -3,11 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { api } from "@/lib/api";
-import { type SocialSettings, type StaffQueue, platformName, statusText, weekLabel } from "@/lib/socials";
+import { flagText, type SocialSettings, type StaffQueue, platformName, statusText, weekLabel } from "@/lib/socials";
 
 /** Staff > Socials: Instagram posts (and unclear TikToks) to check, and what a post must have. */
 export default function SocialsQueue() {
-  const [status, setStatus] = useState<"PENDING" | "APPROVED" | "REJECTED">("PENDING");
+  const [status, setStatus] = useState<"PENDING" | "FLAGGED" | "APPROVED" | "REJECTED">("PENDING");
   const [data, setData] = useState<StaffQueue | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
@@ -33,16 +33,42 @@ export default function SocialsQueue() {
     }
   }
 
+  async function decide(id: number, fake: boolean) {
+    setBusy(id);
+    setError(null);
+    try {
+      await api(`/admin/socials/posts/${id}/flag`, { method: "POST", body: { fake } });
+      load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "That didn't work.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
   return (
     <div className="mt-6 space-y-6">
       {data && <Settings initial={data.settings} onSaved={load} />}
       <div className="flex flex-wrap gap-2">
-        {(["PENDING", "APPROVED", "REJECTED"] as const).map((s) => (
+        {(["PENDING", "FLAGGED", "APPROVED", "REJECTED"] as const).map((s) => (
           <button key={s} type="button" className={`chip ${status === s ? "chip-gold" : ""}`} onClick={() => setStatus(s)}>
-            {s === "PENDING" ? `Waiting${data ? ` (${data.counts.waiting})` : ""}` : s === "APPROVED" ? "Approved" : "Rejected"}
+            {s === "PENDING"
+              ? `Waiting${data ? ` (${data.counts.waiting})` : ""}`
+              : s === "FLAGGED"
+                ? `Numbers to check${data?.counts.flagged ? ` (${data.counts.flagged})` : ""}`
+                : s === "APPROVED"
+                  ? "Approved"
+                  : "Rejected"}
           </button>
         ))}
       </div>
+      {status === "FLAGGED" && (
+        <p className="text-sm text-muted">
+          These posts&apos; numbers look bought (or a fan reported them). Until you decide they count at the account&apos;s normal. Clear = counts
+          in full. Bought = counts 0, the account&apos;s reach counts 0 this month, and the team&apos;s social score is 0 for the Road (two
+          bought posts and the team can&apos;t be a seed).
+        </p>
+      )}
       {error && <p className="text-sm text-bad">{error}</p>}
       {data && data.results.length === 0 && <p className="text-sm text-muted">Nothing here.</p>}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -69,7 +95,19 @@ export default function SocialsQueue() {
               <li>Posted in the week of {weekLabel(p.week)}</li>
               <li>Feed post, Reel or video (not a Story), Free Fire content</li>
             </ul>
-            {status === "PENDING" ? (
+            {status === "FLAGGED" ? (
+              <>
+                <p className="mt-3 text-xs text-bad">{flagText(p)}</p>
+                <div className="mt-2 flex gap-2">
+                  <button type="button" className="btn btn-primary btn-sm" disabled={busy === p.id} onClick={() => decide(p.id, false)}>
+                    Clear
+                  </button>
+                  <button type="button" className="btn btn-outline btn-sm text-bad" disabled={busy === p.id} onClick={() => decide(p.id, true)}>
+                    Bought numbers
+                  </button>
+                </div>
+              </>
+            ) : status === "PENDING" ? (
               <>
                 <input
                   className="input mt-3"

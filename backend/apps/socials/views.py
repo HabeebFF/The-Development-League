@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import datetime as dt
 
+from django.conf import settings
+from django.core import signing
+from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
@@ -13,8 +16,8 @@ from rest_framework.views import APIView
 from apps.league.models import Team
 from common.permissions import IsStaff
 
-from . import services
-from .models import Platform, SocialHandle, SocialPost, SocialSettings
+from . import platforms, reach, services
+from .models import Platform, SocialConnection, SocialHandle, SocialPost, SocialSettings
 from .services import SocialError
 
 WEEKS_SHOWN = 4
@@ -29,7 +32,16 @@ def _truthy(value) -> bool:
 def _handle(h: SocialHandle | None) -> dict | None:
     if h is None:
         return None
-    return {"id": h.pk, "platform": h.platform, "handle": h.handle, "locked": h.locked}
+    conn = getattr(h, "connection", None)
+    return {
+        "id": h.pk,
+        "platform": h.platform,
+        "handle": h.handle,
+        "locked": h.locked,
+        "connected": conn is not None,
+        "last_sync_at": conn.last_sync_at if conn else None,
+        "sync_error": conn.last_error if conn else "",
+    }
 
 
 def _handles(**owner) -> dict:
@@ -63,6 +75,8 @@ def _post(p: SocialPost) -> dict:
         "owner_kind": "team" if p.handle.team_id else "player",
         "team": _team_name(p.handle),
         "created_at": p.created_at,
+        "flag": p.flag,
+        "flag_reason": p.flag_reason,
     }
 
 
@@ -79,6 +93,10 @@ def _settings() -> dict:
         "tiktok_handle": conf.tiktok_handle,
         "team_posts_per_week": conf.team_posts_per_week,
         "player_posts_per_week": conf.player_posts_per_week,
+        "connect": {
+            "instagram": platforms.configured(Platform.INSTAGRAM),
+            "tiktok": platforms.configured(Platform.TIKTOK),
+        },
     }
 
 
@@ -212,9 +230,11 @@ class StaffQueueView(APIView):
 
     def get(self, request):
         status = request.query_params.get("status", SocialPost.Status.PENDING)
-        rows = SocialPost.objects.filter(status=status).select_related(
-            "handle__team", "handle__player__current_team"
-        )
+        rows = (
+            SocialPost.objects.filter(flag=SocialPost.Flag.FLAGGED)
+            if status == "FLAGGED"
+            else SocialPost.objects.filter(status=status)
+        ).select_related("handle__team", "handle__player__current_team")
         if request.query_params.get("platform") in Platform.values:
             rows = rows.filter(platform=request.query_params["platform"])
         rows = rows.order_by("created_at") if status == "PENDING" else rows.order_by("-updated_at")
@@ -226,6 +246,7 @@ class StaffQueueView(APIView):
                     "waiting": waiting.count(),
                     "instagram": waiting.filter(platform=Platform.INSTAGRAM).count(),
                     "tiktok": waiting.filter(platform=Platform.TIKTOK).count(),
+                    "flagged": SocialPost.objects.filter(flag=SocialPost.Flag.FLAGGED).count(),
                 },
                 "results": [_post(p) for p in rows[:100]],
             }
@@ -301,3 +322,125 @@ class StaffHandleView(APIView):
             h.locked = _truthy(request.data["locked"])
             h.save(update_fields=["locked", "updated_at"])
         return Response(_handle(h))
+
+
+class StaffFlagView(APIView):
+    """POST {fake: bool}: decide a flagged post. Clear = counts in full; fake = counts 0 and
+    the account's reach counts 0 for that month."""
+
+    permission_classes = [IsStaff]
+
+    def post(self, request, pk):
+        post = get_object_or_404(SocialPost, pk=pk)
+        reach.decide(post, _truthy(request.data.get("fake")), request.user)
+        return Response(_post(post))
+
+
+class ReportView(APIView):
+    """POST {reason}: anyone signed in can report a post whose numbers look bought."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        post = get_object_or_404(SocialPost, pk=pk, status=SocialPost.Status.APPROVED)
+        made = reach.report(post, request.user, str(request.data.get("reason", "")))
+        return Response({"reported": True, "new": made})
+
+
+# -- connecting accounts -----------------------------------------------------------------------
+
+CONNECT_SALT = "socials-connect"
+PLATFORM_SLUGS = {"ig": Platform.INSTAGRAM, "tt": Platform.TIKTOK}
+
+
+def _can_connect(user, h: SocialHandle) -> bool:
+    if h.team_id:
+        return services.can_edit_team_handles(user, h.team)
+    return bool(h.player.user_id and h.player.user_id == user.pk)
+
+
+class ConnectView(APIView):
+    """POST {handle: id}: the sign-in page to connect that Instagram/TikTok account.
+    DELETE {handle: id}: disconnect it (its posts stay; new numbers stop)."""
+
+    permission_classes = [IsAuthenticated]
+
+    def _handle(self, request) -> SocialHandle:
+        h = get_object_or_404(
+            SocialHandle.objects.select_related("team", "player"), pk=request.data.get("handle")
+        )
+        if not (_can_connect(request.user, h) or request.user.is_league_staff):
+            raise PermissionDenied(
+                "Only the account's owner (or the team's manager) can connect it."
+            )
+        return h
+
+    def post(self, request):
+        h = self._handle(request)
+        if not platforms.configured(h.platform):
+            raise ValidationError({"detail": "Connecting isn't set up yet. Paste links for now."})
+        state = signing.dumps({"h": h.pk, "u": request.user.pk}, salt=CONNECT_SALT)
+        return Response({"url": platforms.authorize_url(h.platform, state)})
+
+    def delete(self, request):
+        h = self._handle(request)
+        SocialConnection.objects.filter(handle=h).delete()
+        return Response(status=204)
+
+
+class ConnectCallbackView(APIView):
+    """Where Instagram/TikTok send the browser back after sign-in."""
+
+    permission_classes = []
+    authentication_classes = []
+
+    def get(self, request, platform):
+        back = f"{settings.FRONTEND_URL}/account"
+
+        def done(**q):
+            from urllib.parse import urlencode
+
+            return HttpResponseRedirect(f"{back}?{urlencode(q)}")
+
+        code = request.query_params.get("code")
+        try:
+            data = signing.loads(
+                request.query_params.get("state", ""), salt=CONNECT_SALT, max_age=15 * 60
+            )
+        except signing.BadSignature:
+            return done(connect_error="That sign-in link expired. Try Connect again.")
+        h = SocialHandle.objects.select_related("team", "player").filter(pk=data.get("h")).first()
+        if h is None or PLATFORM_SLUGS.get(platform) != h.platform:
+            return done(connect_error="That account isn't registered any more.")
+        if h.team_id:
+            back = f"{settings.FRONTEND_URL}/team"
+        if not code:
+            return done(connect_error="Sign-in was cancelled.")
+        from apps.accounts.models import User
+
+        user = User.objects.filter(pk=data.get("u")).first()
+        if user is None or not (_can_connect(user, h) or user.is_league_staff):
+            return done(connect_error="You can't connect that account.")
+        try:
+            tokens = platforms.exchange(h.platform, code)
+        except platforms.PlatformError:
+            return done(connect_error="The sign-in didn't work. Try again.")
+        if tokens.username and tokens.username != h.handle:
+            return done(
+                connect_error=f"You signed in as @{tokens.username}, but the handle here is "
+                f"@{h.handle}. Sign in with @{h.handle}."
+            )
+        SocialConnection.objects.update_or_create(
+            handle=h,
+            defaults={
+                "external_id": tokens.external_id,
+                "access_token": tokens.access_token,
+                "refresh_token": tokens.refresh_token,
+                "expires_at": tokens.expires_at,
+                "refresh_expires_at": tokens.refresh_expires_at,
+                "connected_by": user,
+                "last_error": "",
+            },
+        )
+        services._lock(h)
+        return done(connected=h.get_platform_display())
