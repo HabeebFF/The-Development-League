@@ -12,6 +12,7 @@ export default function StaffHome() {
     { href: "/staff/uid", title: "Game UIDs", text: "Who is linked to which player. UIDs link automatically at sign-up; unlink one that isn't theirs." },
     { href: "/staff/teams", title: "Teams", text: "Name teams, add logos, merge spellings of the same team and invite managers." },
     { href: "/staff/tournaments", title: "Tournaments", text: "Cups with their own table: invite teams, set prizes, and pay the DC once the final is in." },
+    { href: "/staff/monthly", title: "₦1M Monthly", text: "The Road that picks the seeds, the monthly tournament's stages and groups, and the prize pool." },
     { href: "/staff/socials", title: "Socials", text: "Check Instagram post links for the monthly tournament, and set TDL's handles and the hashtag." },
     { href: "/staff/seasons", title: "Seasons", text: "Set up the season and its stages, and move match days into it." },
     { href: "/staff/pp", title: "Protection Points", text: "Each day's tasks, starting PP and adjustments. Teams' PP is worked out from the logs." },

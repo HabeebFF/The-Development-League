@@ -38,10 +38,44 @@ def qualifier_stage(t: Tournament) -> Stage | None:
     return stages[0] if len(stages) > 1 else None
 
 
+def stages_of(t: Tournament) -> list[Stage]:
+    return list(t.season.stages.order_by("order", "pk"))
+
+
+def next_stage(t: Tournament, stage: Stage) -> Stage | None:
+    stages = stages_of(t)
+    ids = [s.pk for s in stages]
+    i = ids.index(stage.pk) if stage.pk in ids else -1
+    return stages[i + 1] if 0 <= i < len(stages) - 1 else None
+
+
+def entry_stage(t: Tournament) -> Stage:
+    """Where invited teams start: the stage right after the qualifier (the final when there
+    are two stages; the semi-finals in a qualifier > semi-finals > final tournament)."""
+    stages = stages_of(t)
+    return stages[1] if len(stages) > 1 else final_stage(t)
+
+
 def current_stage(t: Tournament) -> Stage:
-    """Where new uploads go: the qualifier until its teams are sent through, then the final."""
-    q = qualifier_stage(t)
-    return q if q is not None and t.advanced_at is None else final_stage(t)
+    """Where new uploads go: the first stage whose teams haven't been sent on yet."""
+    stages = stages_of(t)
+    if not stages:
+        return final_stage(t)
+    sent = set(
+        Entry.objects.filter(tournament=t, via=V.QUALIFIED).values_list("stage_id", flat=True)
+    )
+    for stage, after in zip(stages, stages[1:], strict=False):
+        if after.pk not in sent:
+            return stage
+    return stages[-1]
+
+
+def advance_count(t: Tournament, stage: Stage) -> int:
+    """Teams that go through from ``stage`` (from each group, when it has groups)."""
+    counts = t.advance_counts or {}
+    if str(stage.pk) in counts:
+        return int(counts[str(stage.pk)])
+    return t.qualify_count
 
 
 @transaction.atomic
@@ -329,7 +363,7 @@ def invite_top(t: Tournament, n: int | None = None, *, dc_wildcard: bool = False
             pick = wildcard(t.starts_on or lagos_today(), {x.pk for x in keep})
             if pick:
                 teams = keep + [Team.objects.get(pk=pick["team_id"])]
-        final = final_stage(t)
+        final = entry_stage(t)
         wanted = {x.pk for x in teams}
         for row in Entry.objects.select_for_update().filter(
             tournament=t, stage=final, via=V.INVITED, status=S.IN
@@ -369,7 +403,7 @@ def invite_next(t: Tournament) -> Team:
     with transaction.atomic():
         t = _locked(t)
         busy = set(
-            Entry.objects.filter(tournament=t, status=S.IN, stage=final_stage(t)).values_list(
+            Entry.objects.filter(tournament=t, status=S.IN, stage=entry_stage(t)).values_list(
                 "team_id", flat=True
             )
         )
@@ -381,7 +415,7 @@ def invite_next(t: Tournament) -> Team:
         pick = next((x for x in top_teams(200) if x.pk not in busy), None)
         if pick is None:
             raise TournamentError("Every team in the standings is already in or declined.")
-        _invite(t, final_stage(t), pick)
+        _invite(t, entry_stage(t), pick)
         sync_teams(t)
     return pick
 
@@ -451,56 +485,111 @@ def set_final_teams(t: Tournament, team_ids: list[int], actor) -> None:
     sync_teams(t)
 
 
+def stage_top(t: Tournament, stage: Stage) -> list[dict]:
+    """A stage's table, best first, with who would go through: the top ``advance_count`` of
+    each group when the stage has groups, else of the whole stage."""
+    n = advance_count(t, stage)
+    groups = list(stage.groups.order_by("name", "pk").prefetch_related("teams"))
+    rows = StandingRow.objects.filter(season=t.season, scope=f"stage:{stage.pk}").select_related(
+        "team"
+    )
+    rows = list(rows.order_by("rank"))
+    group_of = {team.pk: g for g in groups for team in g.teams.all()}
+    seen: dict[int, int] = {}
+    out = []
+    for r in rows:
+        g = group_of.get(r.team_id)
+        key = g.pk if g else 0
+        seen[key] = seen.get(key, 0) + 1
+        out.append(
+            {
+                "rank": r.rank,
+                "group": g.name if g else None,
+                "group_rank": seen[key],
+                "team": {"id": r.team_id, "name": r.team.name, "slug": r.team.slug},
+                "points": r.total_points,
+                "through": seen[key] <= n,
+            }
+        )
+    return out
+
+
 def qualifier_top(t: Tournament) -> list[dict]:
     """The qualifier's table, best first, with who would go through."""
     q = qualifier_stage(t)
-    if q is None:
-        return []
-    rows = StandingRow.objects.filter(season=t.season, scope=f"stage:{q.pk}").select_related("team")
-    return [
-        {
-            "rank": r.rank,
-            "team": {"id": r.team_id, "name": r.team.name, "slug": r.team.slug},
-            "points": r.total_points,
-            "through": r.rank <= t.qualify_count,
-        }
-        for r in rows.order_by("rank")
-    ]
+    return stage_top(t, q) if q is not None else []
 
 
-def advance(t: Tournament, actor, team_ids: list[int] | None = None) -> list[Team]:
-    """Send the qualifier's top teams (or the teams staff pick) to the final, replacing an
-    earlier send. Uploads go to the final from then on."""
+def advance(
+    t: Tournament, actor, team_ids: list[int] | None = None, stage: Stage | None = None
+) -> list[Team]:
+    """Send a stage's top teams (or the teams staff pick) to the next stage, replacing an
+    earlier send from that stage. Uploads go to the next stage from then on. The stage is the
+    qualifier by default."""
     _not_over(t)
-    q = qualifier_stage(t)
-    if q is None:
+    stage = stage or qualifier_stage(t)
+    if stage is None:
         raise TournamentError("This tournament has no qualifier.")
+    after = next_stage(t, stage)
+    if after is None:
+        raise TournamentError(f"{stage.name} is the last stage.")
     if team_ids is None:
-        team_ids = [r["team"]["id"] for r in qualifier_top(t) if r["through"]]
+        team_ids = [r["team"]["id"] for r in stage_top(t, stage) if r["through"]]
     if not team_ids:
-        raise TournamentError("The qualifier has no results yet.")
+        raise TournamentError(f"{stage.name} has no results yet.")
     teams = list(Team.objects.filter(pk__in=team_ids))
     if len(teams) != len(set(team_ids)):
         raise TournamentError("Some of those teams don't exist.")
-    final = final_stage(t)
     with transaction.atomic():
         t = _locked(t)
         wanted = {x.pk for x in teams}
         for row in Entry.objects.select_for_update().filter(
-            tournament=t, stage=final, via=V.QUALIFIED, status=S.IN
+            tournament=t, stage=after, via=V.QUALIFIED, status=S.IN
         ):
             if row.team_id not in wanted:
                 row.status, row.note = S.REMOVED, "Replaced when staff sent the teams again"
                 row.save(update_fields=["status", "note", "updated_at"])
         for team in teams:
-            row = _row(t, final, team)
+            row = _row(t, after, team)
             if row.status != S.IN:
                 row.via, row.status, row.note = V.QUALIFIED, S.IN, ""
                 row.save()
-        t.advanced_at = timezone.now()
-        t.save(update_fields=["advanced_at", "updated_at"])
+        if stage.pk == getattr(qualifier_stage(t), "pk", None):
+            t.advanced_at = timezone.now()
+            t.save(update_fields=["advanced_at", "updated_at"])
         sync_teams(t)
     return teams
+
+
+@transaction.atomic
+def make_groups(t: Tournament, stage: Stage, count: int, order: list[int] | None = None) -> list:
+    """Split the teams in ``stage`` into ``count`` groups, snake-seeded in ``order`` (team ids,
+    best first; by default invited teams first, then the order they got in). Replaces the
+    stage's groups."""
+    from apps.league.models import Group
+
+    _not_over(t)
+    if stage.season_id != t.season_id:
+        raise TournamentError("That stage isn't part of this tournament.")
+    if count < 1:
+        raise TournamentError("At least one group.")
+    rows = list(Entry.objects.filter(tournament=t, stage=stage, status=S.IN).select_related("team"))
+    if not rows:
+        raise TournamentError(f"No teams are in {stage.name} yet.")
+    by_id = {r.team_id: r.team for r in rows}
+    if order:
+        ids = [i for i in order if i in by_id] + [i for i in by_id if i not in order]
+    else:
+        first = {V.INVITED: 0, V.QUALIFIED: 1, V.STAFF: 2, V.REGISTERED: 3}
+        ids = [r.team_id for r in sorted(rows, key=lambda r: (first.get(r.via, 9), r.created_at))]
+    stage.groups.all().delete()
+    letters = "ABCDEFGHIJKL"
+    groups = [Group.objects.create(stage=stage, name=f"Group {letters[i]}") for i in range(count)]
+    for i, team_id in enumerate(ids):
+        lap, pos = divmod(i, count)
+        g = groups[pos if lap % 2 == 0 else count - 1 - pos]
+        g.teams.add(by_id[team_id])
+    return groups
 
 
 def cancel(t: Tournament, actor) -> int:

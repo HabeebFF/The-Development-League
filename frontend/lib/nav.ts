@@ -69,6 +69,7 @@ export const SECTIONS: Section[] = [
       { href: "/results", label: "Results", blurb: "Every match day, map by map, with replays", icon: ICON.results },
       { href: "/teams", label: "Teams", blurb: "Every team, its players and its rotations", icon: ICON.teams },
       { href: "/tournaments", label: "Cups", blurb: "Tournaments and finals, with prizes", icon: ICON.awards },
+      { href: "/monthly", label: "₦1M Monthly", short: "₦1M", blurb: "The monthly tournament: scrims and posts decide the seeds", icon: ICON.awards },
       { href: "/protection-points", label: "Protection Points", short: "PP", blurb: "Points teams win or lose from scrim tasks", icon: ICON.pp },
     ],
   },

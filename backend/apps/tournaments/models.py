@@ -74,6 +74,11 @@ class Tournament(TimeStampedModel):
     qualify_count = models.PositiveSmallIntegerField(
         default=4, help_text="Qualifier teams that go through to the final"
     )
+    advance_counts = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text='Teams that go through from each stage (per group), by stage id: {"12": 3}',
+    )
     invited_at = models.DateTimeField(null=True, blank=True)
     advanced_at = models.DateTimeField(null=True, blank=True)
     cancelled_at = models.DateTimeField(null=True, blank=True)

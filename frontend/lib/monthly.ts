@@ -1,0 +1,75 @@
+// The ₦1M monthly tournament: the Road (4 weeks of scrims + posts) that picks the seeds.
+
+export type RoadRow = {
+  team: { id: number; name: string; slug: string; tag: string };
+  matches: number;
+  kills: number;
+  average: number;
+  results: number;
+  team_posts: number;
+  team_score: number;
+  player_posts: number;
+  player_score: number;
+  all_posts: number;
+  weeks_met: number;
+  gates: { roster: boolean; matches: boolean; posts: boolean; not_suspended: boolean };
+  eligible: boolean;
+  score: number;
+  rank: number | null;
+  seed: boolean;
+};
+
+export type PrizeRow = { key: string; label: string; cash: number; dc: number };
+
+export type Road = {
+  name: string;
+  slug: string;
+  starts_on: string;
+  ends_on: string;
+  weeks: string[];
+  weights: { results: number; team_posts: number; player_posts: number };
+  best_players: number;
+  min_matches: number;
+  seeds: number;
+  missed_weeks_allowed: number;
+  posts_per_week: { team: number; player: number };
+  hashtag: string;
+  tdl_handles: { instagram: string; tiktok: string };
+  pool: number | null;
+  prizes: PrizeRow[];
+  content_prize: number | null;
+  content_cash_paid: boolean;
+  best_content: { id: number; name: string; slug: string } | null;
+  tournament: { name: string; slug: string } | null;
+  seeded_at: string | null;
+  table: RoadRow[];
+};
+
+export type MonthlyPage = { road: Road | null; roads: { name: string; slug: string; starts_on: string }[] };
+
+export const naira = (n: number) => `₦${n.toLocaleString("en-US")}`;
+
+/** "Week 2 of 4", "Starts Mon 4 Jan", or "Finished". */
+export function weekText(road: Pick<Road, "weeks" | "starts_on" | "ends_on">, today: string): string {
+  if (today < road.starts_on) {
+    const d = new Date(`${road.starts_on}T12:00:00Z`);
+    return `Starts ${d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })}`;
+  }
+  if (today > road.ends_on) return "Finished";
+  const i = road.weeks.filter((w) => w <= today).length;
+  return `Week ${i} of ${road.weeks.length}`;
+}
+
+/** Why a team can't be a seed, in a few words ("" when it can). */
+export function gateText(row: Pick<RoadRow, "gates">, road: Pick<Road, "min_matches" | "posts_per_week">): string {
+  const g = row.gates;
+  const out: string[] = [];
+  if (!g.not_suspended) out.push("suspended");
+  if (!g.roster) out.push("needs 4 players");
+  if (!g.matches) out.push(`needs ${road.min_matches} scrim matches`);
+  if (!g.posts) out.push(`team missed its ${road.posts_per_week.team} posts too often`);
+  return out.join(" · ");
+}
+
+/** The pool line: a fixed pool, or built from reach. */
+export const poolText = (pool: number | null) => (pool ? naira(pool) : "Built from reach");
