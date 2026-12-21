@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     "apps.socials",
     "apps.monthly",
     "apps.dc",
+    "apps.partners",
 ]
 
 MIDDLEWARE = [
@@ -201,6 +202,10 @@ REST_FRAMEWORK = {
     },
 }
 
+# Partner API (apps.partners): calls per key per hour (heavy calls cost more), response cache.
+PARTNER_API_CALLS_PER_HOUR = int(env("PARTNER_API_CALLS_PER_HOUR", "1000"))
+PARTNER_API_CACHE_SECONDS = int(env("PARTNER_API_CACHE_SECONDS", "60"))
+
 # Sign-in: short-lived access token + rotating refresh token, both in httpOnly cookies.
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=int(env("JWT_ACCESS_MINUTES", "15"))),
@@ -251,6 +256,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.results.tasks.weekly_cards_task",
         # Midnight in Lagos as Friday ends (23:00 UTC Friday): the week that just ended.
         "schedule": crontab(minute=0, hour=23, day_of_week="fri"),
+    },
+    "partners-purge-old-calls": {
+        "task": "apps.partners.tasks.purge_old_calls_task",
+        "schedule": crontab(minute=20, hour=3),
     },
     "analytics-purge-old-views": {
         "task": "apps.analytics.tasks.purge_old_views_task",

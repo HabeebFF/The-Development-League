@@ -20,6 +20,8 @@ urlpatterns = [
     path("api/v1/", include("apps.tournaments.urls")),
     path("api/v1/", include("apps.socials.urls")),
     path("api/v1/", include("apps.monthly.urls")),
+    path("api/v1/", include("apps.partners.staff_urls")),
+    path("api/partner/v1/", include("apps.partners.urls")),
 ]
 
 if settings.DEBUG:  # uploaded files (map images) in development; S3 serves them in production

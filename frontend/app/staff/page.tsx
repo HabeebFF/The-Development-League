@@ -23,6 +23,7 @@ export default function StaffHome() {
     { href: "/staff/scrims", title: "Scrims", text: "Who signed up for 8PM and 10PM, add or remove teams for a session, and suspend teams." },
     { href: "/staff/shop", title: "Card shop", text: "Card designs bought with DC: add, price and hide designs, see sales, refund and gift." },
     { href: "/staff/dc", title: "DC for players", text: "What playing pays in DC, ranks and DC Kings, perk prices, and shoutouts to check." },
+    { href: "/staff/partners", title: "Partners", text: "API keys for organisations like AFC to pull TDL scrim and tournament data: make, pause, rotate and revoke keys." },
     { href: "/staff/predictions", title: "Predictions", text: "Fixtures, markets and odds, settling from the match result, corrections and coin wallets." },
     ...(me.is_super_admin ? [{ href: "/staff/maps", title: "Map images and calibration", text: "Upload map images and line them up with the game." }] : []),
   ];

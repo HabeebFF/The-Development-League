@@ -49,6 +49,157 @@ def _map_info(match: Match) -> dict | None:
     return {"slug": match.map.slug, "name": match.map.name} if match.map else None
 
 
+REPLAY_EVENT_KINDS = [MatchEvent.Kind.KILL, MatchEvent.Kind.KNOCK]
+
+
+def rotations_payload(match: Match, request) -> dict:
+    """Every team's rotation, real path and players' paths (also the partner API)."""
+    placements = dict(
+        TeamMatchResult.objects.filter(match=match).values_list("team_id", "placement")
+    )
+    rotations = sorted(
+        TeamRotation.objects.filter(match=match)
+        .select_related("team", "plotted_by")
+        .prefetch_related("points__area"),
+        key=lambda r: (placements.get(r.team_id, 99), r.team.name),
+    )
+    data = TeamRotationSerializer(
+        rotations, many=True, context={"request": request, "placements": placements}
+    ).data
+    # The real path each team took (from the replay), as segments of [t, x, z].
+    paths = match_paths(match)
+    # Each player's own path and where they died.
+    players = player_paths(match)
+    names = dict(
+        PlayerMatchResult.objects.filter(match=match).values_list("entity_id", "display_name")
+    )
+    knocks: dict[int, list[float]] = {}
+    for entity, t in (
+        MatchEvent.objects.filter(
+            match=match, kind=MatchEvent.Kind.KNOCK, game_time_s__isnull=False
+        )
+        .order_by("game_time_s")
+        .values_list("target_entity", "game_time_s")
+    ):
+        knocks.setdefault(entity, []).append(round(t, 1))
+    for rotation, item in zip(rotations, data, strict=True):
+        path = paths.get(rotation.team_id)
+        item["path"] = path.simplified() if path else []
+        item["players"] = [
+            {
+                "entity_id": row.entity_id,
+                "name": names.get(row.entity_id)
+                or (row.player.display_name if row.player else str(row.entity_id)),
+                "path": p.simplified(),
+                "deaths": [list(d) for d in p.deaths],
+                "knocks": knocks.get(row.entity_id, []),
+            }
+            for row, p in players.get(rotation.team_id, [])
+        ]
+    return {"match": match.pk, "map": _map_info(match), "rotations": data}
+
+
+def replay_payload(match: Match, request, wanted: set[str]) -> dict:
+    """What the live replay plays back (also the partner API); ``wanted`` team slugs or all."""
+    results = list(
+        TeamMatchResult.objects.filter(match=match)
+        .select_related("team")
+        .order_by("placement", "team__name")
+    )
+    known = {r.team.slug for r in results}
+    if wanted - known:
+        raise ValidationError({"team": f"Not in this match: {', '.join(sorted(wanted - known))}"})
+    chosen = wanted or known
+
+    tracks = PlayerTrack.objects.filter(match=match, team__slug__in=chosen).select_related(
+        "player", "team"
+    )
+    names = dict(
+        PlayerMatchResult.objects.filter(match=match).values_list("entity_id", "display_name")
+    )
+    players = [
+        {
+            "entity_id": t.entity_id,
+            "name": names.get(t.entity_id)
+            or (t.player.display_name if t.player else str(t.entity_id)),
+            "team": t.team.slug,
+            "start_s": t.start_s,
+            "points": t.points,
+        }
+        for t in tracks
+    ]
+    step = tracks[0].step_s if players else None
+    events = MatchEvent.objects.filter(
+        match=match, kind__in=REPLAY_EVENT_KINDS, game_time_s__isnull=False
+    )
+    if wanted:
+        events = events.filter(Q(actor_team__slug__in=chosen) | Q(target_team__slug__in=chosen))
+    teams_with_tracks = set(
+        PlayerTrack.objects.filter(match=match).values_list("team__slug", flat=True)
+    )
+    zones = ZonePhase.objects.filter(match=match).order_by("stage_index", "game_time_s")
+    objects = ReplayObject.objects.filter(match=match).select_related("team", "player")
+    damage = MatchDamage.objects.filter(match=match).first()
+    hits = damage.hits if damage else []
+    if wanted:
+        mine = {p["entity_id"] for p in players}
+        hits = [h for h in hits if h[1] in mine or h[2] in mine]
+    return {
+        "match": match.pk,
+        "map": _map_info(match),
+        "duration_s": match.duration_s,
+        "step_s": step,
+        "teams": [
+            {
+                "slug": r.team.slug,
+                "name": r.team.name,
+                "tag": r.team.tag,
+                "color": r.team.primary_color or None,
+                "logo": request.build_absolute_uri(r.team.logo.url) if r.team.logo else None,
+                "placement": r.placement,
+                "has_tracks": r.team.slug in teams_with_tracks,
+            }
+            for r in results
+        ],
+        "players": players,
+        "zones": ZonePhaseSerializer(zones, many=True).data,
+        # Hits between enemies, [t, attacker, victim, damage]; empty when the
+        # match has no replay .bin or its hits were incomplete.
+        "hits": hits,
+        # UAVs and Bolt Makers of every team: enemies' scans matter too.
+        "objects": [
+            {
+                "kind": o.kind,
+                "owner": o.owner_entity,
+                "owner_name": names.get(o.owner_entity)
+                or (o.player.display_name if o.player else None),
+                "team": o.team.slug if o.team else None,
+                "start_s": o.start_s,
+                "end_s": o.end_s,
+                "x": o.x,
+                "z": o.z,
+                "radius": o.radius_m,
+                "points": o.points,
+            }
+            for o in objects
+        ],
+        "events": [
+            {
+                "kind": e.kind,
+                "t": e.game_time_s,
+                "actor": e.actor_entity,
+                "target": e.target_entity,
+                "headshot": e.headshot,
+                "x": e.x,
+                "z": e.z,
+                "tx": e.tx,
+                "tz": e.tz,
+            }
+            for e in events.order_by("game_time_s", "id")
+        ],
+    }
+
+
 class MatchZonesView(APIView):
     permission_classes = [CanWatchReplays]  # teams that played, never public
 
@@ -71,50 +222,7 @@ class MatchRotationsView(APIView):
     permission_classes = [CanWatchReplays]  # teams that played, never public
 
     def get(self, request, pk: int):
-        match = _watchable_match(request, pk)
-        placements = dict(
-            TeamMatchResult.objects.filter(match=match).values_list("team_id", "placement")
-        )
-        rotations = sorted(
-            TeamRotation.objects.filter(match=match)
-            .select_related("team", "plotted_by")
-            .prefetch_related("points__area"),
-            key=lambda r: (placements.get(r.team_id, 99), r.team.name),
-        )
-        data = TeamRotationSerializer(
-            rotations, many=True, context={"request": request, "placements": placements}
-        ).data
-        # The real path each team took (from the replay), as segments of [t, x, z].
-        paths = match_paths(match)
-        # Each player's own path and where they died.
-        players = player_paths(match)
-        names = dict(
-            PlayerMatchResult.objects.filter(match=match).values_list("entity_id", "display_name")
-        )
-        knocks: dict[int, list[float]] = {}
-        for entity, t in (
-            MatchEvent.objects.filter(
-                match=match, kind=MatchEvent.Kind.KNOCK, game_time_s__isnull=False
-            )
-            .order_by("game_time_s")
-            .values_list("target_entity", "game_time_s")
-        ):
-            knocks.setdefault(entity, []).append(round(t, 1))
-        for rotation, item in zip(rotations, data, strict=True):
-            path = paths.get(rotation.team_id)
-            item["path"] = path.simplified() if path else []
-            item["players"] = [
-                {
-                    "entity_id": row.entity_id,
-                    "name": names.get(row.entity_id)
-                    or (row.player.display_name if row.player else str(row.entity_id)),
-                    "path": p.simplified(),
-                    "deaths": [list(d) for d in p.deaths],
-                    "knocks": knocks.get(row.entity_id, []),
-                }
-                for row, p in players.get(rotation.team_id, [])
-            ]
-        return Response({"match": match.pk, "map": _map_info(match), "rotations": data})
+        return Response(rotations_payload(_watchable_match(request, pk), request))
 
 
 class MatchReplayView(APIView):
@@ -125,114 +233,11 @@ class MatchReplayView(APIView):
     """
 
     permission_classes = [CanWatchReplays]  # teams that played, never public
-    EVENT_KINDS = [MatchEvent.Kind.KILL, MatchEvent.Kind.KNOCK]
 
     def get(self, request, pk: int):
         match = _watchable_match(request, pk)
-        results = list(
-            TeamMatchResult.objects.filter(match=match)
-            .select_related("team")
-            .order_by("placement", "team__name")
-        )
         wanted = set(request.query_params.getlist("team"))
-        known = {r.team.slug for r in results}
-        if wanted - known:
-            raise ValidationError(
-                {"team": f"Not in this match: {', '.join(sorted(wanted - known))}"}
-            )
-        chosen = wanted or known
-
-        tracks = PlayerTrack.objects.filter(match=match, team__slug__in=chosen).select_related(
-            "player", "team"
-        )
-        names = dict(
-            PlayerMatchResult.objects.filter(match=match).values_list("entity_id", "display_name")
-        )
-        players = [
-            {
-                "entity_id": t.entity_id,
-                "name": names.get(t.entity_id)
-                or (t.player.display_name if t.player else str(t.entity_id)),
-                "team": t.team.slug,
-                "start_s": t.start_s,
-                "points": t.points,
-            }
-            for t in tracks
-        ]
-        step = tracks[0].step_s if players else None
-        events = MatchEvent.objects.filter(
-            match=match, kind__in=self.EVENT_KINDS, game_time_s__isnull=False
-        )
-        if wanted:
-            events = events.filter(Q(actor_team__slug__in=chosen) | Q(target_team__slug__in=chosen))
-        teams_with_tracks = set(
-            PlayerTrack.objects.filter(match=match).values_list("team__slug", flat=True)
-        )
-        zones = ZonePhase.objects.filter(match=match).order_by("stage_index", "game_time_s")
-        objects = ReplayObject.objects.filter(match=match).select_related("team", "player")
-        damage = MatchDamage.objects.filter(match=match).first()
-        hits = damage.hits if damage else []
-        if wanted:
-            mine = {p["entity_id"] for p in players}
-            hits = [h for h in hits if h[1] in mine or h[2] in mine]
-        return Response(
-            {
-                "match": match.pk,
-                "map": _map_info(match),
-                "duration_s": match.duration_s,
-                "step_s": step,
-                "teams": [
-                    {
-                        "slug": r.team.slug,
-                        "name": r.team.name,
-                        "tag": r.team.tag,
-                        "color": r.team.primary_color or None,
-                        "logo": request.build_absolute_uri(r.team.logo.url)
-                        if r.team.logo
-                        else None,
-                        "placement": r.placement,
-                        "has_tracks": r.team.slug in teams_with_tracks,
-                    }
-                    for r in results
-                ],
-                "players": players,
-                "zones": ZonePhaseSerializer(zones, many=True).data,
-                # Hits between enemies, [t, attacker, victim, damage]; empty when the
-                # match has no replay .bin or its hits were incomplete.
-                "hits": hits,
-                # UAVs and Bolt Makers of every team: enemies' scans matter too.
-                "objects": [
-                    {
-                        "kind": o.kind,
-                        "owner": o.owner_entity,
-                        "owner_name": names.get(o.owner_entity)
-                        or (o.player.display_name if o.player else None),
-                        "team": o.team.slug if o.team else None,
-                        "start_s": o.start_s,
-                        "end_s": o.end_s,
-                        "x": o.x,
-                        "z": o.z,
-                        "radius": o.radius_m,
-                        "points": o.points,
-                    }
-                    for o in objects
-                ],
-                "events": [
-                    {
-                        "kind": e.kind,
-                        "t": e.game_time_s,
-                        "actor": e.actor_entity,
-                        "target": e.target_entity,
-                        "headshot": e.headshot,
-                        "x": e.x,
-                        "z": e.z,
-                        "tx": e.tx,
-                        "tz": e.tz,
-                    }
-                    for e in events.order_by("game_time_s", "id")
-                ],
-            }
-        )
+        return Response(replay_payload(match, request, wanted))
 
 
 class TeamRotationView(APIView):
