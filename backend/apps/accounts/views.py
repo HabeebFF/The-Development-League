@@ -23,7 +23,7 @@ from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from apps.league.models import Player, Team
+from apps.league.models import Player, PlayerAlias, Team
 from common.authentication import enforce_csrf
 from common.permissions import IsStaff, IsSuperAdmin, IsTeamManagerOrStaff, IsTeamMemberOrStaff
 
@@ -131,18 +131,37 @@ class LoginView(APIView):
         enforce_csrf(request)
         data = LoginSerializer(data=request.data)
         data.is_valid(raise_exception=True)
-        user = authenticate(
-            request,
-            email=data.validated_data["email"].strip().lower(),
-            password=data.validated_data["password"],
-        )
+        login = data.validated_data["login"]
+        by_uid = login.isdigit()
+        email = email_for_uid(int(login)) if by_uid else login.lower()
+        user = None
+        if email:
+            user = authenticate(request, email=email, password=data.validated_data["password"])
         if user is None:
-            return Response(
-                {"detail": "Wrong email or password."}, status=status.HTTP_400_BAD_REQUEST
-            )
+            if by_uid:
+                detail = (
+                    "Wrong UID or password. Signing in with a UID only works once it is "
+                    "linked to your account, and you signed up with a password."
+                )
+            else:
+                detail = "Wrong email or password."
+            return Response({"detail": detail}, status=status.HTTP_400_BAD_REQUEST)
         user.last_login = timezone.now()
         user.save(update_fields=["last_login"])
         return signed_in(user, request)
+
+
+def email_for_uid(uid: int) -> str | None:
+    """The email of the account linked to game UID ``uid`` (or one of its other UIDs)."""
+    player = Player.objects.filter(game_uid=uid, user__isnull=False).select_related("user").first()
+    if player is None:
+        alias = (
+            PlayerAlias.objects.filter(game_uid=uid, player__user__isnull=False)
+            .select_related("player__user")
+            .first()
+        )
+        player = alias.player if alias else None
+    return player.user.email if player else None
 
 
 class SignupView(APIView):

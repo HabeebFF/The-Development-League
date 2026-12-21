@@ -11,7 +11,7 @@ from django.urls import get_resolver
 from rest_framework.test import APIClient
 
 from apps.accounts.models import Invite, Membership, Plan, PlayerClaim, StaffProfile, User
-from apps.league.models import Player, Team
+from apps.league.models import Player, PlayerAlias, Team
 
 pytestmark = pytest.mark.django_db
 PASSWORD = "a-Long-password-42"
@@ -19,6 +19,9 @@ PASSWORD = "a-Long-password-42"
 
 @pytest.fixture(autouse=True)
 def _no_throttle(settings):
+    # The throttle reads its rates at import, so the override below doesn't reach it; clear the
+    # cache so sign-in attempts in one test don't count towards the next test's limit.
+    cache.clear()
     settings.REST_FRAMEWORK = {
         **settings.REST_FRAMEWORK,
         "DEFAULT_THROTTLE_RATES": {
@@ -102,6 +105,57 @@ def test_login_needs_csrf_and_right_password():
         HTTP_X_CSRFTOKEN=csrf,
     )
     assert wrong.status_code == 400
+
+
+def _login(client, csrf, login, password=PASSWORD, field="login"):
+    return client.post(
+        "/api/v1/auth/login",
+        {field: login, "password": password},
+        format="json",
+        HTTP_X_CSRFTOKEN=csrf,
+    )
+
+
+def test_login_with_linked_game_uid():
+    user = make_user("uid@tdl.test")
+    player = Player.objects.create(
+        game_uid=123456789,
+        current_name_raw="VALSI",
+        display_name="VALSI",
+        search_name="valsi",
+        user=user,
+    )
+    PlayerAlias.objects.create(game_uid=987654321, player=player)
+    client, csrf = csrf_client()
+    resp = _login(client, csrf, " 123456789 ")
+    assert resp.status_code == 200, resp.content
+    assert resp.json()["email"] == "uid@tdl.test"
+    # The old "email" field takes a UID too, and so does a second UID merged into the player.
+    assert _login(client, csrf, "123456789", field="email").status_code == 200
+    assert _login(client, csrf, "987654321").status_code == 200
+    # Email still works.
+    assert _login(client, csrf, "UID@tdl.test").status_code == 200
+
+
+def test_login_with_uid_needs_a_linked_uid_and_right_password():
+    make_user("uid@tdl.test")
+    Player.objects.create(game_uid=111, current_name_raw="A", display_name="A", search_name="a")
+    client, csrf = csrf_client()
+    unlinked = _login(client, csrf, "111")
+    assert unlinked.status_code == 400 and "UID" in unlinked.json()["detail"]
+    assert _login(client, csrf, "222").status_code == 400
+    linked = make_user("linked@tdl.test")
+    Player.objects.create(
+        game_uid=333, current_name_raw="B", display_name="B", search_name="b", user=linked
+    )
+    assert _login(client, csrf, "333", password="nope").status_code == 400
+    # A Google-only account (no password) can't sign in with its UID either.
+    google_only = User.objects.create_user(email="g@tdl.test", password=None)
+    Player.objects.create(
+        game_uid=444, current_name_raw="C", display_name="C", search_name="c", user=google_only
+    )
+    assert _login(client, csrf, "444", password="").status_code == 400
+    assert _login(client, csrf, "").status_code == 400
 
 
 def test_cookie_auth_requires_csrf_on_writes():
