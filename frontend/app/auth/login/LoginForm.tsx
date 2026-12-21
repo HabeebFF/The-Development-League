@@ -18,7 +18,7 @@ export default function LoginForm({ next }: { next: string | null }) {
     try {
       const me = await api<Me>("/auth/login", {
         method: "POST",
-        body: { email: form.get("email"), password: form.get("password") },
+        body: { login: form.get("login"), password: form.get("password") },
       });
       router.replace(next ?? homeFor(me));
     } catch (e) {
@@ -30,8 +30,19 @@ export default function LoginForm({ next }: { next: string | null }) {
   return (
     <form action={submit} className="mt-8 space-y-4">
       <label className="block text-sm">
-        <span className="label">Email</span>
-        <input name="email" type="email" autoComplete="email" required className="input mt-1" />
+        <span className="label">Email or game UID</span>
+        <input
+          name="login"
+          type="text"
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          required
+          className="input mt-1"
+        />
+        <span className="mt-1 block text-xs text-muted">
+          Your UID works once it&apos;s linked to your account.
+        </span>
       </label>
       <label className="block text-sm">
         <span className="flex items-baseline justify-between">

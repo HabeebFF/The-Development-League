@@ -150,8 +150,18 @@ def check_display_name(name: str, user: User | None = None) -> None:
 
 
 class LoginSerializer(serializers.Serializer):
-    email = serializers.EmailField()
+    # Email, or the game UID linked to the account. ``email`` is kept as the field name so
+    # older pages still work; ``login`` is the same thing under a clearer name.
+    login = serializers.CharField(max_length=254, required=False)
+    email = serializers.CharField(max_length=254, required=False)
     password = serializers.CharField(trim_whitespace=False)
+
+    def validate(self, attrs):
+        login = (attrs.get("login") or attrs.get("email") or "").strip()
+        if not login:
+            raise serializers.ValidationError({"login": ["Enter your email or game UID."]})
+        attrs["login"] = login
+        return attrs
 
 
 class SignupSerializer(serializers.Serializer):
