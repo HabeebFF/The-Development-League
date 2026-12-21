@@ -93,7 +93,7 @@ export default function SocialsQueue() {
                 Tags @{(p.platform === "IG" ? data.settings.instagram_handle : data.settings.tiktok_handle) || "TDL"}
               </li>
               <li>Posted in the week of {weekLabel(p.week)}</li>
-              <li>Feed post, Reel or video (not a Story), Free Fire content</li>
+              <li>Feed post, Reel or video (not a Story) about The Development League</li>
             </ul>
             {status === "FLAGGED" ? (
               <>

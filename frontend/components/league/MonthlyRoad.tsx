@@ -126,7 +126,7 @@ export default function MonthlyRoad() {
           <div className="card p-4 text-sm">
             <h2 className="font-display text-2xl uppercase">How to score</h2>
             <p className="mt-2 text-muted">
-              Play scrims, and post Free Fire content on Instagram <b>and</b> TikTok with #{road.hashtag} and a TDL tag: the team account{" "}
+              Play scrims, and post content about The Development League (TDL scrims, clips, highlights) on Instagram <b>and</b> TikTok with #{road.hashtag} and a TDL tag: the team account{" "}
               {road.posts_per_week.team} times a week, each player {road.posts_per_week.player} times.
             </p>
             <Link href="/account" className="btn btn-primary btn-sm mt-3">
