@@ -244,8 +244,11 @@ def create_tournament_for(
         keyword=keyword,
         starts_on=starts_on,
         ends_on=starts_on + dt.timedelta(days=17),
-        format_note="Mon to Thu, 7-9 PM: open qualifier, semi-finals, grand final",
-        planned_matches=12,
+        format_note=(
+            "Mon to Thu, 7-9 PM. Open qualifier: 4 groups, 6 maps each. Semi-finals: 2 groups,"
+            " 6 maps a night over 2 nights. Grand final: Champion Rush (points revealed on the day)"
+        ),
+        planned_matches=48,  # qualifier 4 x 6 + semis 2 x 2 x 6; the final runs to a champion
     )
     final = t.season.stages.get()
     final.name, final.order = "Grand final", 3
@@ -254,6 +257,7 @@ def create_tournament_for(
     semis = Stage.objects.create(season=t.season, name="Semi-finals", order=2)
     t.prizes = prize_rows(pool)
     t.entry_fee, t.places, t.invite_count = ENTRY_FEE, 48, 0
+    t.champion_rush = True
     t.advance_counts = {str(q.pk): 3, str(semis.pk): 6}
     t.save()
     if road is not None:

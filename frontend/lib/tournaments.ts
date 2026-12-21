@@ -13,6 +13,24 @@ export type Prize = {
   winners: { place: number | null; team: TTeam | null; players: string[] }[];
 };
 
+type RushTeam = Pick<TTeam, "id" | "name" | "slug">;
+
+/** Champion Rush final: reach the target points, then win a Booyah. */
+export type ChampionRush = {
+  target: number | null;
+  champion: RushTeam | null;
+  won_in_match: number | null;
+  match_point: (RushTeam & { points: number })[];
+};
+
+/** One line on where the Champion Rush stands. */
+export function rushText(r: ChampionRush): string {
+  if (r.champion) return `${r.champion.name} are champions (Booyah in final match ${r.won_in_match})`;
+  if (r.target === null) return "Champion Rush: the target points are revealed on finals day";
+  if (!r.match_point.length) return `Champion Rush: first to ${r.target} points, then a Booyah wins it`;
+  return `On match point (${r.target}+): ${r.match_point.map((t) => t.name).join(", ")}. Their next Booyah wins it`;
+}
+
 export type Tournament = {
   id: number;
   name: string;
@@ -26,6 +44,7 @@ export type Tournament = {
   status: "upcoming" | "live" | "finished" | "cancelled";
   planned_matches: number;
   matches: number;
+  champion_rush: ChampionRush | null;
   teams: TTeam[];
   total_cash: number;
   total_dc: number;

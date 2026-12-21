@@ -292,3 +292,48 @@ def test_dc_reaches_teams_outside_the_final(lg, road):
     rows = {p["key"]: p for p in view["prizes"]}
     assert len(rows["semi_out"]["winners"]) == 4
     assert tournaments.clean_prizes(t.prizes) == t.prizes
+
+
+def test_champion_rush_final(lg, road):
+    from apps.tournaments import services as tournaments
+
+    t = services.create_tournament_for(
+        "TDL Monthly February", dt.date(2027, 2, 1), 1_000_000, "M1M", road
+    )
+    assert t.champion_rush and t.rush_target is None
+    final = entries.stages_of(t)[-1]
+    order = ["T01", "T02", "T03", "T04"]
+    _night(t, final, 10, order, lg)  # T01 16, T02 15
+    _night(t, final, 11, order, lg)  # T01 32, T02 30
+    flip = ["T02", "T01", "T03", "T04"]
+    _night(t, final, 12, flip, lg)  # T02 wins on 30 (< 45): no champion. T02 46, T01 47
+    rebuild_season(t.season)
+    view = tournaments.preview(t)
+    assert view["rush"]["champion"] is None and not view["ready"]  # target not revealed yet
+    t.rush_target = 45
+    t.save()
+    r = tournaments.rush(t)
+    assert r["champion"] is None
+    assert [x["name"] for x in r["match_point"]] == ["T01", "T02"]
+    _night(t, final, 13, flip, lg)  # T02 had 46 >= 45 and wins: champion
+    rebuild_season(t.season)
+    view = tournaments.preview(t)
+    assert view["ready"] and view["rush"]["champion"]["name"] == "T02"
+    assert view["rush"]["won_in_match"] == 4
+    places = {p["key"]: p["winners"] for p in view["prizes"]}
+    assert places["place:1"][0]["team"]["name"] == "T02"  # fewer points than T01, still champion
+    assert places["place:2"][0]["team"]["name"] == "T01"
+
+
+def test_staff_reveal_the_rush_target(lg, road):
+    t = services.create_tournament_for(
+        "TDL Monthly February", dt.date(2027, 2, 1), 1_000_000, "M1M", road
+    )
+    staff = User.objects.create_user(email="s@x.com", password="a-Long-password-42")
+    StaffProfile.objects.create(user=staff)
+    c = APIClient()
+    c.force_authenticate(staff)
+    r = c.patch(f"/api/v1/admin/tournaments/{t.slug}", {"rush_target": 80}, format="json")
+    assert r.status_code == 200, r.data
+    r = APIClient().get(f"/api/v1/tournaments/{t.slug}")
+    assert r.data["champion_rush"]["target"] == 80

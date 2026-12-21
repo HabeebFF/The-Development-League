@@ -209,6 +209,44 @@ def _names(ids) -> dict[int, Player]:
     return {p.pk: p for p in Player.objects.filter(pk__in=list(ids)).select_related("user")}
 
 
+def rush(t: Tournament) -> dict | None:
+    """Champion Rush in the final: running points, who is on match point, and the champion
+    (the first team to win a Booyah after already having the target points)."""
+    if not t.champion_rush:
+        return None
+    final = final_stage(t)
+    totals: Counter = Counter()
+    champion = match_no = None
+    played = Match.objects.filter(match_day__stage=final, status=Match.Status.PUBLISHED).order_by(
+        "match_day__date", "match_day__number", "number"
+    )
+    for i, m in enumerate(played, start=1):
+        results = list(TeamMatchResult.objects.filter(match=m).select_related("team"))
+        if t.rush_target and champion is None:
+            booyah = next((r for r in results if r.placement == 1), None)
+            if booyah and totals[booyah.team_id] >= t.rush_target:
+                champion, match_no = booyah.team, i
+        if champion is not None:
+            break
+        for r in results:
+            totals[r.team_id] += r.total_points
+    on_point = []
+    if t.rush_target and champion is None:
+        ids = [tid for tid, pts in totals.items() if pts >= t.rush_target]
+        on_point = [
+            {"id": tm.pk, "name": tm.name, "slug": tm.slug, "points": totals[tm.pk]}
+            for tm in Team.objects.filter(pk__in=ids).order_by("name")
+        ]
+    return {
+        "target": t.rush_target,
+        "champion": {"id": champion.pk, "name": champion.name, "slug": champion.slug}
+        if champion
+        else None,
+        "won_in_match": match_no,
+        "match_point": on_point,
+    }
+
+
 def preview(t: Tournament) -> dict:
     """Every winner and every player's share, worked out from the uploaded matches."""
     from apps.results.ratings import board, points
@@ -216,10 +254,15 @@ def preview(t: Tournament) -> dict:
     played_matches = matches(t)
     # Prizes come from the final stage's table when there is a qualifier before it.
     scope = f"stage:{final_stage(t).pk}" if t.season.stages.count() > 1 else "season"
-    rows = {
-        r.rank: r
-        for r in StandingRow.objects.filter(season=t.season, scope=scope).select_related("team")
-    }
+    table = list(
+        StandingRow.objects.filter(season=t.season, scope=scope)
+        .select_related("team")
+        .order_by("rank")
+    )
+    rushed = rush(t)
+    if rushed and rushed["champion"]:  # the champion is 1st; the rest keep their order
+        table.sort(key=lambda r: r.team_id != rushed["champion"]["id"])
+    rows = {place: r for place, r in enumerate(table, start=1)}
     played: dict[int, Counter] = defaultdict(Counter)  # team -> player -> matches
     for r in PlayerMatchResult.objects.filter(match__in=played_matches).values("team", "player"):
         if r["team"] and r["player"]:
@@ -309,7 +352,8 @@ def preview(t: Tournament) -> dict:
     return {
         "matches": published,
         "planned_matches": t.planned_matches,
-        "ready": published >= t.planned_matches,
+        "ready": bool(rushed["champion"]) if rushed else published >= t.planned_matches,
+        "rush": rushed,
         "prizes": prizes,
         "total_dc": sum(s["amount"] for p in prizes for w in p["winners"] for s in w["shares"]),
         "no_account": len(no_account),
@@ -345,6 +389,8 @@ def confirm(t: Tournament, actor, best_igl: Player | None = None) -> dict:
         ]
         if any(p["key"] == "best_igl" and not p["winners"] for p in view["prizes"]):
             raise TournamentError("Pick the Best IGL first.")
+        if not view["ready"] and view["rush"]:
+            raise TournamentError("No Champion Rush winner yet.")
         if not view["ready"]:
             raise TournamentError(
                 f"Only {view['matches']} of {t.planned_matches} matches are uploaded."
