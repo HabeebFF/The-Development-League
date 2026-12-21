@@ -106,24 +106,21 @@ export default function MonthlyRoad() {
           )}
           <div className="card p-4">
             <h2 className="font-display text-2xl uppercase">Prizes</h2>
-            {road.pool ? (
-              <ul className="mt-2 divide-y divide-line text-sm">
-                {road.prizes.map((p) => (
-                  <li key={p.key} className="flex justify-between py-1.5">
+            {!road.pool && <p className="mt-2 text-sm text-muted">This Road&apos;s reach builds the cash pool, up to ₦1,500,000.</p>}
+            <ul className="mt-2 divide-y divide-line text-sm">
+              {road.prizes
+                .filter((p) => p.cash > 0 || p.dc > 0)
+                .map((p) => (
+                  <li key={p.key} className="flex items-baseline justify-between gap-3 py-1.5">
                     <span>{p.label}</span>
-                    <b>{naira(p.cash)}</b>
+                    <span className="text-right">
+                      {p.cash > 0 && <b>{naira(p.cash)}</b>}
+                      {p.dc > 0 && <span className="block text-xs text-accent">{p.dc.toLocaleString("en-US")} DC</span>}
+                    </span>
                   </li>
                 ))}
-                {road.content_prize !== null && (
-                  <li className="flex justify-between py-1.5">
-                    <span>Best content team{road.best_content ? ` (${road.best_content.name} now)` : ""}</span>
-                    <b>{naira(road.content_prize)}</b>
-                  </li>
-                )}
-              </ul>
-            ) : (
-              <p className="mt-2 text-sm text-muted">This Road&apos;s reach builds the prize pool, up to ₦1,500,000.</p>
-            )}
+            </ul>
+            <p className="mt-2 text-xs text-muted">Entry is free. A team&apos;s DC is shared by its players who played.</p>
           </div>
           <div className="card p-4 text-sm">
             <h2 className="font-display text-2xl uppercase">How to score</h2>

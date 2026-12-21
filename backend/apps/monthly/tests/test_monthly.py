@@ -143,8 +143,17 @@ def test_suspended_and_small_rosters_cant_be_seeds(lg, road):
 
 def test_prize_split_adds_up_and_scales():
     rows = services.prize_rows(1_000_000)
-    assert sum(r["cash"] for r in rows) + services.content_prize(1_000_000) == 1_000_000
-    assert rows[0] == {"key": "place:1", "label": "1st", "cash": 350_000, "dc": 0}
+    assert sum(r["cash"] for r in rows) == 1_000_000
+    assert rows[0] == {"key": "place:1", "label": "1st", "cash": 350_000, "dc": 300_000}
+    cash = {r["key"]: r["cash"] for r in rows}
+    assert (cash["place:3"], cash["mvp"], cash["top_kills"], cash["best_igl"]) == (
+        130_000, 60_000, 50_000, 40_000,
+    )  # fmt: skip
+    dc = {r["key"]: r["dc"] for r in rows}
+    assert (dc["place:7-12"], dc["semi_out"], dc["qual:4-6"], dc["qual_played"]) == (
+        30_000, 15_000, 5_000, 2_000,
+    )  # fmt: skip
+    assert services.prize_rows(500_000)[0]["dc"] == 300_000  # DC never scales with naira
     assert services.prize_rows(500_000)[0]["cash"] == 175_000
 
 
@@ -240,3 +249,46 @@ def test_api(lg, road):
     )
     assert r.status_code == 201 and r.data["pool"] == 1000000
     assert APIClient().post("/api/v1/admin/monthly/roads", {}).status_code in (401, 403)
+
+
+def _night(t, stage, number, order, lg):
+    day = MatchDay.objects.create(stage=stage, number=number, date=dt.date(2027, 2, number))
+    match = Match.objects.create(match_day=day, number=1, status=Match.Status.PUBLISHED)
+    for place, n in enumerate(order, start=1):
+        TeamMatchResult.objects.create(
+            match=match, team=lg["teams"][n], in_game_name=n, placement=place, kills=0,
+            placement_points=17 - place, kill_points=0, total_points=17 - place,
+        )  # fmt: skip
+
+
+def test_dc_reaches_teams_outside_the_final(lg, road):
+    from apps.tournaments import services as tournaments
+
+    t = services.create_tournament_for(
+        "TDL Monthly February", dt.date(2027, 2, 1), 1_000_000, "M1M", road
+    )
+    assert t.entry_fee == 0  # registration is free
+    q, semis, final = entries.stages_of(t)
+    qual = NAMES[4:16]  # 12 teams, two groups of 6
+    for n in qual:
+        entries.staff_add(t, lg["teams"][n], q, None)
+    entries.make_groups(t, q, 2, [lg["teams"][n].pk for n in qual])
+    _night(t, q, 1, qual, lg)
+    _night(t, semis, 2, NAMES[:8], lg)
+    _night(t, final, 3, NAMES[:4], lg)
+    rebuild_season(t.season)
+
+    def names(key):
+        return sorted(x["name"] for x in tournaments.team_prize_winners(t, key))
+
+    assert names("qual_played") == sorted(qual)
+    assert names("semi_out") == ["T05", "T06", "T07", "T08"]
+    in_groups = entries.stage_top(t, q)
+    assert names("qual:4-6") == sorted(
+        r["team"]["name"] for r in in_groups if 4 <= r["group_rank"] <= 6
+    )
+    assert len(names("qual:4-6")) == 6
+    view = tournaments.preview(t)
+    rows = {p["key"]: p for p in view["prizes"]}
+    assert len(rows["semi_out"]["winners"]) == 4
+    assert tournaments.clean_prizes(t.prizes) == t.prizes

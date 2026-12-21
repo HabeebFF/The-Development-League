@@ -31,19 +31,27 @@ from apps.tournaments.services import TournamentError, create_tournament
 
 from .models import Road
 
-# Share of the pool for each prize. "best_content" is shown and paid from the Road (cash only).
+# The prize table (Habeeb 2026-12-21). Cash: share of the pool, final only (₦1M -> 350k, 200k,
+# 130k, 80k, 50k, 40k, MVP 60k, most kills 50k, best IGL 40k). DC: fixed, never tied to the
+# pool, and it reaches teams that don't make the final. Team DC is shared by the players who
+# played. Registration for the open qualifier is free.
 SPLIT = [
-    ("place:1", "1st", 35),
-    ("place:2", "2nd", 20),
-    ("place:3", "3rd", 12),
-    ("place:4", "4th", 8),
-    ("place:5", "5th", 5),
-    ("place:6", "6th", 4),
-    ("mvp", "Tournament MVP", 6),
-    ("top_kills", "Most kills", 4),
-    ("best_igl", "Best IGL", 2),
+    # key, label, cash % of pool, DC (each team / player)
+    ("place:1", "1st", 35, 300_000),
+    ("place:2", "2nd", 20, 200_000),
+    ("place:3", "3rd", 13, 125_000),
+    ("place:4", "4th", 8, 75_000),
+    ("place:5", "5th", 5, 50_000),
+    ("place:6", "6th", 4, 40_000),
+    ("place:7-12", "7th to 12th (each)", 0, 30_000),
+    ("semi_out", "Out in the semi-finals (each team)", 0, 15_000),
+    ("qual:4-6", "Qualifier group 4th to 6th (each team)", 0, 5_000),
+    ("qual_played", "Played the qualifier (each team)", 0, 2_000),
+    ("mvp", "Tournament MVP", 6, 0),
+    ("top_kills", "Most kills", 5, 0),
+    ("best_igl", "Best IGL", 4, 0),
 ]
-CONTENT_SHARE = 4  # Best content team
+ENTRY_FEE = 0
 
 
 class RoadError(Exception):
@@ -200,15 +208,11 @@ def best_content(rows: list[dict]) -> dict | None:
 
 
 def prize_rows(pool: int) -> list[dict]:
-    """The tournament's prize table for a pool (cash rounded down to ₦1,000; no DC)."""
+    """The tournament's prize table for a pool (cash rounded down to ₦1,000)."""
     return [
-        {"key": key, "label": label, "cash": pool * share // 100 // 1000 * 1000, "dc": 0}
-        for key, label, share in SPLIT
+        {"key": key, "label": label, "cash": pool * share // 100 // 1000 * 1000, "dc": dc}
+        for key, label, share, dc in SPLIT
     ]
-
-
-def content_prize(pool: int) -> int:
-    return pool * CONTENT_SHARE // 100 // 1000 * 1000
 
 
 # -- staff ---------------------------------------------------------------------------------------
@@ -249,7 +253,7 @@ def create_tournament_for(
     q = Stage.objects.create(season=t.season, name="Open qualifier", order=1)
     semis = Stage.objects.create(season=t.season, name="Semi-finals", order=2)
     t.prizes = prize_rows(pool)
-    t.entry_fee, t.places, t.invite_count = 10000, 48, 0
+    t.entry_fee, t.places, t.invite_count = ENTRY_FEE, 48, 0
     t.advance_counts = {str(q.pk): 3, str(semis.pk): 6}
     t.save()
     if road is not None:

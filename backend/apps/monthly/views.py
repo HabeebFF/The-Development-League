@@ -52,8 +52,8 @@ def road_data(road: Road, *, with_table: bool = True) -> dict:
         "pool": pool,
         "pool_fixed": pots["fixed"],
         "pots": {"instagram": pots["instagram"], "tiktok": pots["tiktok"]},
-        "prizes": services.prize_rows(pool) if pool else [],
-        "content_prize": services.content_prize(pool) if pool else None,
+        "prizes": services.prize_rows(pool or 0),  # DC is fixed, so show it even at ₦0
+        "content_prize": None,  # no cash for best content (Habeeb 2026-12-21)
         "content_cash_paid": road.content_cash_paid,
         "best_content": content["team"] if content else None,
         "tournament": {"name": t.name, "slug": t.slug} if t else None,
