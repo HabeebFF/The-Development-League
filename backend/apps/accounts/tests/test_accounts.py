@@ -19,6 +19,9 @@ PASSWORD = "a-Long-password-42"
 
 @pytest.fixture(autouse=True)
 def _no_throttle(settings):
+    # The throttle reads its rates at import, so the override below doesn't reach it; clear the
+    # cache so sign-in attempts in one test don't count towards the next test's limit.
+    cache.clear()
     settings.REST_FRAMEWORK = {
         **settings.REST_FRAMEWORK,
         "DEFAULT_THROTTLE_RATES": {
