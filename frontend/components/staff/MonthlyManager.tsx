@@ -51,12 +51,13 @@ export default function MonthlyManager() {
 
 function RoadCard({ road, run }: { road: Road; run: (a: () => Promise<unknown>, done: string) => void }) {
   const [tournament, setTournament] = useState(road.tournament?.slug ?? "");
-  const [pool, setPool] = useState(road.pool ? String(road.pool) : "");
+  const [pool, setPool] = useState(road.pool_fixed && road.pool ? String(road.pool) : "");
+  const [cap, setCap] = useState(road.pool_cap ? String(road.pool_cap) : "");
   return (
     <div className="card p-5 text-sm">
       <h2 className="font-display text-2xl uppercase">{road.name}</h2>
       <p className="text-muted">
-        {road.starts_on} to {road.ends_on} · seeds {road.seeds} · pool {road.pool ? naira(road.pool) : "from reach"}
+        {road.starts_on} to {road.ends_on} · seeds {road.seeds} · pool {road.pool_fixed ? naira(road.pool ?? 0) : `from reach (${naira(road.pool ?? 0)} so far)`}
         {road.seeded_at ? ` · seeded ${new Date(road.seeded_at).toLocaleString()}` : ""}
       </p>
       <div className="mt-3 grid gap-3 sm:grid-cols-3">
@@ -68,6 +69,10 @@ function RoadCard({ road, run }: { road: Road; run: (a: () => Promise<unknown>, 
           <span className="text-xs font-semibold text-muted uppercase">Fixed pool ₦ (empty = reach)</span>
           <input className="input mt-1" inputMode="numeric" value={pool} onChange={(e) => setPool(e.target.value)} />
         </label>
+        <label className="block">
+          <span className="text-xs font-semibold text-muted uppercase">Reach pool cap ₦ (both platforms)</span>
+          <input className="input mt-1" inputMode="numeric" value={cap} onChange={(e) => setCap(e.target.value)} />
+        </label>
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         <button
@@ -78,7 +83,7 @@ function RoadCard({ road, run }: { road: Road; run: (a: () => Promise<unknown>, 
               () =>
                 api(`/admin/monthly/roads/${road.slug}`, {
                   method: "PATCH",
-                  body: { tournament: tournament || null, pool_naira: pool ? Number(pool) : null },
+                  body: { tournament: tournament || null, pool_naira: pool ? Number(pool) : null, pool_cap: cap ? Number(cap) : null },
                 }),
               "Saved.",
             )

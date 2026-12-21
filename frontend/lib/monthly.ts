@@ -51,6 +51,7 @@ export type Road = {
   tdl_handles: { instagram: string; tiktok: string };
   pool: number | null;
   pool_fixed?: boolean;
+  pool_cap?: number | null;
   pots?: { instagram: Pot; tiktok: Pot };
   prizes: PrizeLine[];
   content_prize: number | null;

@@ -337,3 +337,25 @@ def test_staff_reveal_the_rush_target(lg, road):
     assert r.status_code == 200, r.data
     r = APIClient().get(f"/api/v1/tournaments/{t.slug}")
     assert r.data["champion_rush"]["target"] == 80
+
+
+def test_pool_capped_at_1m_for_the_first_3_months(lg):
+    from apps.socials.models import SocialConnection
+
+    feb = services.create_road("Road to February", dt.date(2027, 1, 4))
+    apr = services.create_road("Road to April", dt.date(2027, 3, 1))
+    assert feb.pool_cap == 1_000_000 and apr.pool_cap is None
+    # 30 teams with huge TikTok reach: each pot fills to its cap.
+    for i, n in enumerate(NAMES):
+        h = SocialHandle.objects.create(
+            platform="TT", handle=f"{n.lower()}.tt", team=lg["teams"][n]
+        )
+        SocialConnection.objects.create(handle=h, external_id=str(i), access_token="t")
+        p = SocialPost.objects.create(
+            handle=h, platform="TT", post_id=f"v{i}", url="https://x.com/v", week=feb.starts_on,
+            status="APPROVED",
+        )  # fmt: skip
+        p.snapshots.create(taken_at=dt.datetime(2027, 1, 5, tzinfo=dt.UTC), views=10_000_000)
+    pots = services.pool(feb)
+    assert pots["tiktok"]["cap"] == 500_000 and pots["tiktok"]["naira"] <= 500_000
+    assert pots["naira"] <= 1_000_000

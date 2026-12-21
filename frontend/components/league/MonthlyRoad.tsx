@@ -98,7 +98,7 @@ export default function MonthlyRoad() {
               <h2 className="font-display text-2xl uppercase">The prize pool</h2>
               <p className="mt-1 text-xs text-muted">
                 Grows with this Road&apos;s reach on each platform (views, likes, comments, shares). Each platform fills its own pot, up to{" "}
-                {naira(road.pots.instagram.cap)}. Bought numbers don&apos;t count.
+                {naira(road.pots.instagram.cap)}{road.pool_cap === 1_000_000 ? " (₦1M in all for the league's first 3 months)" : ""}. Bought numbers don&apos;t count.
               </p>
               <PotMeter name="Instagram" pot={road.pots.instagram} />
               <PotMeter name="TikTok" pot={road.pots.tiktok} />
@@ -106,7 +106,8 @@ export default function MonthlyRoad() {
           )}
           <div className="card p-4">
             <h2 className="font-display text-2xl uppercase">Prizes</h2>
-            {!road.pool && <p className="mt-2 text-sm text-muted">This Road&apos;s reach builds the cash pool, up to ₦1,500,000.</p>}
+            {!road.pool && <p className="mt-2 text-sm text-muted">This Road&apos;s reach builds the cash pool, up to{" "}
+                {naira(road.pots ? road.pots.instagram.cap + road.pots.tiktok.cap : (road.pool_cap ?? 1_500_000))}.</p>}
             <ul className="mt-2 divide-y divide-line text-sm">
               {road.prizes
                 .filter((p) => p.cash > 0 || p.dc > 0)

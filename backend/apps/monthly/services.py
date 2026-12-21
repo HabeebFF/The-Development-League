@@ -52,6 +52,10 @@ SPLIT = [
     ("best_igl", "Best IGL", 4, 0),
 ]
 ENTRY_FEE = 0
+# Habeeb 2026-12-21: the pool is capped at ₦1M for the league's first 3 months (Jan-Mar 2027
+# tournaments; January is fixed). Roads starting before March feed Feb and Mar.
+EARLY_CAP = 1_000_000
+CAP_UNTIL = dt.date(2027, 3, 1)
 
 
 class RoadError(Exception):
@@ -193,7 +197,7 @@ def table(road: Road) -> list[dict]:
 def pool(road: Road) -> dict:
     """The tournament's prize pool: fixed by staff, or grown from this Road's reach
     (each platform's pot up to its cap)."""
-    pots = reach.pool(road_weeks(road))
+    pots = reach.pool(road_weeks(road), road.pool_cap)
     fixed = road.pool_naira is not None
     return {"fixed": fixed, "naira": road.pool_naira if fixed else pots["total"], **pots}
 
@@ -226,6 +230,8 @@ def create_road(name: str, starts_on: dt.date, **fields) -> Road:
     slug = slugify(name)[:80] or f"road-{starts_on}"
     if Road.objects.filter(slug=slug).exists():
         raise RoadError("There's already a Road with that name.")
+    if starts_on < CAP_UNTIL:  # the league's first 3 months: pool capped at ₦1M
+        fields.setdefault("pool_cap", EARLY_CAP)
     return Road.objects.create(name=name, slug=slug, starts_on=starts_on, **fields)
 
 

@@ -220,9 +220,13 @@ def strikes_by_team(weeks: list[dt.date]) -> dict[int, int]:
     return out
 
 
-def pot(platform: str, weeks: list[dt.date], conf: SocialSettings | None = None) -> dict:
+def pot(
+    platform: str, weeks: list[dt.date], conf: SocialSettings | None = None,
+    cap: int | None = None,
+) -> dict:  # fmt: skip
     """One platform's pot for a Road: points after the caps, the naira and the top posts."""
     conf = conf or SocialSettings.get()
+    cap = conf.pot_cap if cap is None else cap
     posts = list(
         SocialPost.objects.filter(
             platform=platform, week__in=weeks, status=SocialPost.Status.APPROVED
@@ -233,10 +237,10 @@ def pot(platform: str, weeks: list[dt.date], conf: SocialSettings | None = None)
         conf.ig_points_per_naira if platform == Platform.INSTAGRAM else conf.tt_points_per_naira
     )
     if not SocialHandle.objects.filter(platform=platform, connection__isnull=False).exists():
-        naira = min(len(posts) * conf.fallback_naira_per_post, conf.pot_cap)
+        naira = min(len(posts) * conf.fallback_naira_per_post, cap)
         return {
             "platform": platform, "mode": "posts", "posts": len(posts), "points": 0,
-            "naira": naira // 10_000 * 10_000, "cap": conf.pot_cap, "top": [],
+            "naira": naira // 10_000 * 10_000, "cap": cap, "top": [],
         }  # fmt: skip
     banned = fake_handles(weeks)
     by_post = {p.pk: post_points(p, conf) for p in connected if p.handle_id not in banned}
@@ -254,19 +258,21 @@ def pot(platform: str, weeks: list[dt.date], conf: SocialSettings | None = None)
         team[tid or -h] += v
     points = sum((min(v, total * TEAM_SHARE) for v in team.values()), Decimal(0))
     naira = int(points / per_naira) if per_naira else 0
-    naira = min(naira, conf.pot_cap) // 10_000 * 10_000
+    naira = min(naira, cap) // 10_000 * 10_000
     top = sorted(((by_post[p.pk], p) for p in connected if p.pk in by_post), key=lambda x: -x[0])[
         :5
     ]
     return {
         "platform": platform, "mode": "reach", "posts": len(connected),
-        "points": int(points), "naira": naira, "cap": conf.pot_cap,
+        "points": int(points), "naira": naira, "cap": cap,
         "top": [{"id": p.pk, "url": p.url, "owner": p.handle.owner_name,
                  "points": int(v), "flag": p.flag} for v, p in top],
     }  # fmt: skip
 
 
-def pool(weeks: list[dt.date]) -> dict:
+def pool(weeks: list[dt.date], cap: int | None = None) -> dict:
+    """Both pots. ``cap`` is a total for the month, split evenly between the platforms."""
     conf = SocialSettings.get()
-    ig, tt = pot(Platform.INSTAGRAM, weeks, conf), pot(Platform.TIKTOK, weeks, conf)
+    each = None if cap is None else cap // 2
+    ig, tt = pot(Platform.INSTAGRAM, weeks, conf, each), pot(Platform.TIKTOK, weeks, conf, each)
     return {"instagram": ig, "tiktok": tt, "total": ig["naira"] + tt["naira"]}

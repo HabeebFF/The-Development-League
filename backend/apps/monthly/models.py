@@ -44,6 +44,12 @@ class Road(TimeStampedModel):
         help_text="A fixed prize pool for the next tournament (empty: built from reach)",
     )
     seeded_at = models.DateTimeField(null=True, blank=True)
+    pool_cap = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        help_text="Most the reach pool can reach (naira, both platforms); blank = 2 x the "
+        "platform cap in Socials settings",
+    )
     seeded_teams = models.JSONField(default=list, blank=True, help_text="Team ids, frozen")
     content_cash_paid = models.BooleanField(default=False)
 

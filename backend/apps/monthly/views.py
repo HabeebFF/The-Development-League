@@ -51,6 +51,7 @@ def road_data(road: Road, *, with_table: bool = True) -> dict:
         "tdl_handles": {"instagram": conf.instagram_handle, "tiktok": conf.tiktok_handle},
         "pool": pool,
         "pool_fixed": pots["fixed"],
+        "pool_cap": road.pool_cap,
         "pots": {"instagram": pots["instagram"], "tiktok": pots["tiktok"]},
         "prizes": services.prize_rows(pool or 0),  # DC is fixed, so show it even at ₦0
         "content_prize": None,  # no cash for best content (Habeeb 2026-12-21)
@@ -102,6 +103,7 @@ class RoadForm(serializers.Serializer):
     seeds = serializers.IntegerField(min_value=1, max_value=48, required=False)
     missed_weeks_allowed = serializers.IntegerField(min_value=0, max_value=8, required=False)
     pool_naira = serializers.IntegerField(min_value=0, required=False, allow_null=True)
+    pool_cap = serializers.IntegerField(min_value=0, required=False, allow_null=True)
     tournament = serializers.SlugField(required=False, allow_null=True, allow_blank=True)
     content_cash_paid = serializers.BooleanField(required=False)
 
