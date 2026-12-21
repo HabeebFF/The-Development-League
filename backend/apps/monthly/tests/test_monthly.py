@@ -143,8 +143,17 @@ def test_suspended_and_small_rosters_cant_be_seeds(lg, road):
 
 def test_prize_split_adds_up_and_scales():
     rows = services.prize_rows(1_000_000)
-    assert sum(r["cash"] for r in rows) + services.content_prize(1_000_000) == 1_000_000
-    assert rows[0] == {"key": "place:1", "label": "1st", "cash": 350_000, "dc": 0}
+    assert sum(r["cash"] for r in rows) == 1_000_000
+    assert rows[0] == {"key": "place:1", "label": "1st", "cash": 350_000, "dc": 300_000}
+    cash = {r["key"]: r["cash"] for r in rows}
+    assert (cash["place:3"], cash["mvp"], cash["top_kills"], cash["best_igl"]) == (
+        130_000, 60_000, 50_000, 40_000,
+    )  # fmt: skip
+    dc = {r["key"]: r["dc"] for r in rows}
+    assert (dc["place:7-12"], dc["semi_out"], dc["qual:4-6"], dc["qual_played"]) == (
+        30_000, 15_000, 5_000, 2_000,
+    )  # fmt: skip
+    assert services.prize_rows(500_000)[0]["dc"] == 300_000  # DC never scales with naira
     assert services.prize_rows(500_000)[0]["cash"] == 175_000
 
 
@@ -240,3 +249,113 @@ def test_api(lg, road):
     )
     assert r.status_code == 201 and r.data["pool"] == 1000000
     assert APIClient().post("/api/v1/admin/monthly/roads", {}).status_code in (401, 403)
+
+
+def _night(t, stage, number, order, lg):
+    day = MatchDay.objects.create(stage=stage, number=number, date=dt.date(2027, 2, number))
+    match = Match.objects.create(match_day=day, number=1, status=Match.Status.PUBLISHED)
+    for place, n in enumerate(order, start=1):
+        TeamMatchResult.objects.create(
+            match=match, team=lg["teams"][n], in_game_name=n, placement=place, kills=0,
+            placement_points=17 - place, kill_points=0, total_points=17 - place,
+        )  # fmt: skip
+
+
+def test_dc_reaches_teams_outside_the_final(lg, road):
+    from apps.tournaments import services as tournaments
+
+    t = services.create_tournament_for(
+        "TDL Monthly February", dt.date(2027, 2, 1), 1_000_000, "M1M", road
+    )
+    assert t.entry_fee == 0  # registration is free
+    q, semis, final = entries.stages_of(t)
+    qual = NAMES[4:16]  # 12 teams, two groups of 6
+    for n in qual:
+        entries.staff_add(t, lg["teams"][n], q, None)
+    entries.make_groups(t, q, 2, [lg["teams"][n].pk for n in qual])
+    _night(t, q, 1, qual, lg)
+    _night(t, semis, 2, NAMES[:8], lg)
+    _night(t, final, 3, NAMES[:4], lg)
+    rebuild_season(t.season)
+
+    def names(key):
+        return sorted(x["name"] for x in tournaments.team_prize_winners(t, key))
+
+    assert names("qual_played") == sorted(qual)
+    assert names("semi_out") == ["T05", "T06", "T07", "T08"]
+    in_groups = entries.stage_top(t, q)
+    assert names("qual:4-6") == sorted(
+        r["team"]["name"] for r in in_groups if 4 <= r["group_rank"] <= 6
+    )
+    assert len(names("qual:4-6")) == 6
+    view = tournaments.preview(t)
+    rows = {p["key"]: p for p in view["prizes"]}
+    assert len(rows["semi_out"]["winners"]) == 4
+    assert tournaments.clean_prizes(t.prizes) == t.prizes
+
+
+def test_champion_rush_final(lg, road):
+    from apps.tournaments import services as tournaments
+
+    t = services.create_tournament_for(
+        "TDL Monthly February", dt.date(2027, 2, 1), 1_000_000, "M1M", road
+    )
+    assert t.champion_rush and t.rush_target is None
+    final = entries.stages_of(t)[-1]
+    order = ["T01", "T02", "T03", "T04"]
+    _night(t, final, 10, order, lg)  # T01 16, T02 15
+    _night(t, final, 11, order, lg)  # T01 32, T02 30
+    flip = ["T02", "T01", "T03", "T04"]
+    _night(t, final, 12, flip, lg)  # T02 wins on 30 (< 45): no champion. T02 46, T01 47
+    rebuild_season(t.season)
+    view = tournaments.preview(t)
+    assert view["rush"]["champion"] is None and not view["ready"]  # target not revealed yet
+    t.rush_target = 45
+    t.save()
+    r = tournaments.rush(t)
+    assert r["champion"] is None
+    assert [x["name"] for x in r["match_point"]] == ["T01", "T02"]
+    _night(t, final, 13, flip, lg)  # T02 had 46 >= 45 and wins: champion
+    rebuild_season(t.season)
+    view = tournaments.preview(t)
+    assert view["ready"] and view["rush"]["champion"]["name"] == "T02"
+    assert view["rush"]["won_in_match"] == 4
+    places = {p["key"]: p["winners"] for p in view["prizes"]}
+    assert places["place:1"][0]["team"]["name"] == "T02"  # fewer points than T01, still champion
+    assert places["place:2"][0]["team"]["name"] == "T01"
+
+
+def test_staff_reveal_the_rush_target(lg, road):
+    t = services.create_tournament_for(
+        "TDL Monthly February", dt.date(2027, 2, 1), 1_000_000, "M1M", road
+    )
+    staff = User.objects.create_user(email="s@x.com", password="a-Long-password-42")
+    StaffProfile.objects.create(user=staff)
+    c = APIClient()
+    c.force_authenticate(staff)
+    r = c.patch(f"/api/v1/admin/tournaments/{t.slug}", {"rush_target": 80}, format="json")
+    assert r.status_code == 200, r.data
+    r = APIClient().get(f"/api/v1/tournaments/{t.slug}")
+    assert r.data["champion_rush"]["target"] == 80
+
+
+def test_pool_capped_at_1m_for_the_first_3_months(lg):
+    from apps.socials.models import SocialConnection
+
+    feb = services.create_road("Road to February", dt.date(2027, 1, 4))
+    apr = services.create_road("Road to April", dt.date(2027, 3, 1))
+    assert feb.pool_cap == 1_000_000 and apr.pool_cap is None
+    # 30 teams with huge TikTok reach: each pot fills to its cap.
+    for i, n in enumerate(NAMES):
+        h = SocialHandle.objects.create(
+            platform="TT", handle=f"{n.lower()}.tt", team=lg["teams"][n]
+        )
+        SocialConnection.objects.create(handle=h, external_id=str(i), access_token="t")
+        p = SocialPost.objects.create(
+            handle=h, platform="TT", post_id=f"v{i}", url="https://x.com/v", week=feb.starts_on,
+            status="APPROVED",
+        )  # fmt: skip
+        p.snapshots.create(taken_at=dt.datetime(2027, 1, 5, tzinfo=dt.UTC), views=10_000_000)
+    pots = services.pool(feb)
+    assert pots["tiktok"]["cap"] == 500_000 and pots["tiktok"]["naira"] <= 500_000
+    assert pots["naira"] <= 1_000_000

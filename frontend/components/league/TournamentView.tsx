@@ -7,7 +7,7 @@ import SectionHeader from "@/components/ui/SectionHeader";
 import Tabs from "@/components/ui/Tabs";
 import type { MatchDay, Paged } from "@/lib/api";
 import { rows, type Standings } from "@/lib/league";
-import { dateSpan, dc, naira, VIA_LABEL, type Entry, type Prize, type Tournament } from "@/lib/tournaments";
+import { dateSpan, dc, naira, rushText, VIA_LABEL, type Entry, type Prize, type Tournament } from "@/lib/tournaments";
 import { useApi } from "@/lib/useApi";
 
 import Loading from "./Loading";
@@ -51,6 +51,9 @@ export default function TournamentView({ slug }: { slug: string }) {
           {d.teams.length > 0 && <span className="tag tag-outline">{d.teams.length} teams</span>}
           {d.format_note && <span className="tag tag-outline">{d.format_note}</span>}
         </div>
+        {d.champion_rush && (
+          <p className={`mt-4 card p-3 text-sm ${d.champion_rush.champion ? "text-accent font-semibold" : ""}`}>{rushText(d.champion_rush)}</p>
+        )}
         <div className="mt-6 grid grid-cols-2 gap-px sm:grid-cols-3">
           <div className="card col-span-2 p-4 sm:col-span-1">
             <p className="mb-2 font-mono text-[11px] tracking-[0.14em] text-muted uppercase">Prize pool</p>

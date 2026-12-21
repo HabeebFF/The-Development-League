@@ -59,3 +59,13 @@ test("a team's place", () => {
   assert.equal(entryText({ ...e, via: "REGISTERED", status: "WAITLIST" }), "On the waitlist");
   assert.equal(entryText({ ...e, via: "REGISTERED", status: "IN", stage_name: "Qualifier" }), "In the Qualifier");
 });
+
+test("champion rush line", async () => {
+  const { rushText } = await import("./tournaments.ts");
+  assert.match(rushText({ target: null, champion: null, won_in_match: null, match_point: [] }), /revealed on finals day/);
+  assert.equal(
+    rushText({ target: 80, champion: null, won_in_match: null, match_point: [{ id: 1, name: "SLF", slug: "slf", points: 84 }] }),
+    "On match point (80+): SLF. Their next Booyah wins it",
+  );
+  assert.match(rushText({ target: 80, champion: { id: 1, name: "SLF", slug: "slf" }, won_in_match: 9, match_point: [] }), /SLF are champions/);
+});

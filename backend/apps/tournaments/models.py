@@ -79,6 +79,12 @@ class Tournament(TimeStampedModel):
         blank=True,
         help_text='Teams that go through from each stage (per group), by stage id: {"12": 3}',
     )
+    # Champion Rush final: a team that has reached the target points wins the tournament with
+    # its next Booyah. Staff set (reveal) the target on finals day.
+    champion_rush = models.BooleanField(default=False)
+    rush_target = models.PositiveIntegerField(
+        null=True, blank=True, help_text="Champion Rush points; blank until revealed"
+    )
     invited_at = models.DateTimeField(null=True, blank=True)
     advanced_at = models.DateTimeField(null=True, blank=True)
     cancelled_at = models.DateTimeField(null=True, blank=True)

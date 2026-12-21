@@ -80,6 +80,7 @@ def tournament_data(t: Tournament) -> dict:
         "status": services.status(t),
         "planned_matches": t.planned_matches,
         "matches": len(services.matches(t)),
+        "champion_rush": services.rush(t),
         "teams": [_team(x) for x in t.teams.order_by("name")],
         "total_cash": services.total_cash(t.prizes),
         "total_dc": services.total_dc(t.prizes),
@@ -236,6 +237,10 @@ class TournamentForm(serializers.Serializer):
     places = serializers.IntegerField(min_value=2, max_value=200, required=False)
     invite_count = serializers.IntegerField(min_value=0, max_value=64, required=False)
     qualify_count = serializers.IntegerField(min_value=1, max_value=64, required=False)
+    champion_rush = serializers.BooleanField(required=False)
+    rush_target = serializers.IntegerField(
+        min_value=1, max_value=10_000, required=False, allow_null=True
+    )
 
     def validate(self, data):
         opens, closes = data.get("reg_opens_at"), data.get("reg_closes_at")
@@ -251,7 +256,7 @@ def _err(exc: TournamentError):
 def _apply(t: Tournament, data: dict, actor=None) -> Tournament:
     for f in ("name", "starts_on", "ends_on", "keyword", "format_note", "planned_matches",
               "reg_opens_at", "reg_closes_at", "entry_fee", "places", "invite_count",
-              "qualify_count"):  # fmt: skip
+              "qualify_count", "champion_rush", "rush_target"):  # fmt: skip
         if f in data:
             setattr(t, f, data[f])
     if "prizes" in data:

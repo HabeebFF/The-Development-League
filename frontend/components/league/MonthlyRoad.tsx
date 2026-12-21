@@ -98,7 +98,7 @@ export default function MonthlyRoad() {
               <h2 className="font-display text-2xl uppercase">The prize pool</h2>
               <p className="mt-1 text-xs text-muted">
                 Grows with this Road&apos;s reach on each platform (views, likes, comments, shares). Each platform fills its own pot, up to{" "}
-                {naira(road.pots.instagram.cap)}. Bought numbers don&apos;t count.
+                {naira(road.pots.instagram.cap)}{road.pool_cap === 1_000_000 ? " (₦1M in all for the league's first 3 months)" : ""}. Bought numbers don&apos;t count.
               </p>
               <PotMeter name="Instagram" pot={road.pots.instagram} />
               <PotMeter name="TikTok" pot={road.pots.tiktok} />
@@ -106,29 +106,27 @@ export default function MonthlyRoad() {
           )}
           <div className="card p-4">
             <h2 className="font-display text-2xl uppercase">Prizes</h2>
-            {road.pool ? (
-              <ul className="mt-2 divide-y divide-line text-sm">
-                {road.prizes.map((p) => (
-                  <li key={p.key} className="flex justify-between py-1.5">
+            {!road.pool && <p className="mt-2 text-sm text-muted">This Road&apos;s reach builds the cash pool, up to{" "}
+                {naira(road.pots ? road.pots.instagram.cap + road.pots.tiktok.cap : (road.pool_cap ?? 1_500_000))}.</p>}
+            <ul className="mt-2 divide-y divide-line text-sm">
+              {road.prizes
+                .filter((p) => p.cash > 0 || p.dc > 0)
+                .map((p) => (
+                  <li key={p.key} className="flex items-baseline justify-between gap-3 py-1.5">
                     <span>{p.label}</span>
-                    <b>{naira(p.cash)}</b>
+                    <span className="text-right">
+                      {p.cash > 0 && <b>{naira(p.cash)}</b>}
+                      {p.dc > 0 && <span className="block text-xs text-accent">{p.dc.toLocaleString("en-US")} DC</span>}
+                    </span>
                   </li>
                 ))}
-                {road.content_prize !== null && (
-                  <li className="flex justify-between py-1.5">
-                    <span>Best content team{road.best_content ? ` (${road.best_content.name} now)` : ""}</span>
-                    <b>{naira(road.content_prize)}</b>
-                  </li>
-                )}
-              </ul>
-            ) : (
-              <p className="mt-2 text-sm text-muted">This Road&apos;s reach builds the prize pool, up to ₦1,500,000.</p>
-            )}
+            </ul>
+            <p className="mt-2 text-xs text-muted">Entry is free. A team&apos;s DC is shared by its players who played.</p>
           </div>
           <div className="card p-4 text-sm">
             <h2 className="font-display text-2xl uppercase">How to score</h2>
             <p className="mt-2 text-muted">
-              Play scrims, and post Free Fire content on Instagram <b>and</b> TikTok with #{road.hashtag} and a TDL tag: the team account{" "}
+              Play scrims, and post content about The Development League (TDL scrims, clips, highlights) on Instagram <b>and</b> TikTok with #{road.hashtag} and a TDL tag: the team account{" "}
               {road.posts_per_week.team} times a week, each player {road.posts_per_week.player} times.
             </p>
             <Link href="/account" className="btn btn-primary btn-sm mt-3">

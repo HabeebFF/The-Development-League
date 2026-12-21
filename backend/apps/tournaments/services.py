@@ -9,7 +9,7 @@ from django.db.models import Sum
 from django.utils import timezone
 
 from apps.league.models import Match, MatchDay, Player, Season, Stage, Team, unique_slug
-from apps.results.models import PlayerMatchResult, StandingRow
+from apps.results.models import PlayerMatchResult, StandingRow, TeamMatchResult
 from apps.results.standings import rebuild_season
 
 from .models import PrizePayout, Tournament
@@ -119,6 +119,51 @@ def places_of(key: str) -> list[int]:
         return []
 
 
+# Team prizes outside the final (multi-stage tournaments): each team that went out in the
+# semi-finals, each team that finished in these places of its qualifier group, and each team
+# that played the qualifier at all. DC only; shared by the team's players who played.
+TEAM_KEYS = ("semi_out", "qual_played")
+
+
+def qual_places(key: str) -> list[int]:
+    """ "qual:4-6" -> [4, 5, 6] (places within each qualifier group)."""
+    kind, _, spec = key.partition(":")
+    return places_of(f"place:{spec}") if kind == "qual" and spec else []
+
+
+def _stage_teams(stage) -> set[int]:
+    return set(
+        TeamMatchResult.objects.filter(
+            match__match_day__stage=stage, match__status=Match.Status.PUBLISHED
+        ).values_list("team_id", flat=True)
+    )
+
+
+def team_prize_winners(t: Tournament, key: str) -> list[dict]:
+    """Teams (id, name, slug) that win one of the team prizes outside the final."""
+    from . import entries
+
+    stages = entries.stages_of(t)
+    if len(stages) < 2:
+        return []
+    qual, final = stages[0], stages[-1]
+    if key == "qual_played":
+        ids = _stage_teams(qual)
+    elif key == "semi_out":
+        if len(stages) < 3:
+            return []
+        ids = _stage_teams(stages[-2]) - _stage_teams(final)
+    elif qual_places(key):
+        want = set(qual_places(key))
+        ids = {r["team"]["id"] for r in entries.stage_top(t, qual) if r["group_rank"] in want}
+    else:
+        return []
+    return [
+        {"id": tm.pk, "name": tm.name, "slug": tm.slug}
+        for tm in Team.objects.filter(pk__in=ids).order_by("name")
+    ]
+
+
 def clean_prizes(prizes) -> list[dict]:
     if not isinstance(prizes, list) or not prizes:
         raise TournamentError("Give the prize table as a list of rows.")
@@ -127,7 +172,9 @@ def clean_prizes(prizes) -> list[dict]:
         if not isinstance(row, dict):
             raise TournamentError("Each prize is a row with key, label, cash and dc.")
         key = str(row.get("key", ""))
-        if key not in ("mvp", "top_kills", "best_igl") and not places_of(key):
+        if key not in ("mvp", "top_kills", "best_igl", *TEAM_KEYS) and not (
+            places_of(key) or qual_places(key)
+        ):
             raise TournamentError(f"Unknown prize {key!r}.")
         if key in seen:
             raise TournamentError(f"{key} is in the table twice.")
@@ -162,6 +209,44 @@ def _names(ids) -> dict[int, Player]:
     return {p.pk: p for p in Player.objects.filter(pk__in=list(ids)).select_related("user")}
 
 
+def rush(t: Tournament) -> dict | None:
+    """Champion Rush in the final: running points, who is on match point, and the champion
+    (the first team to win a Booyah after already having the target points)."""
+    if not t.champion_rush:
+        return None
+    final = final_stage(t)
+    totals: Counter = Counter()
+    champion = match_no = None
+    played = Match.objects.filter(match_day__stage=final, status=Match.Status.PUBLISHED).order_by(
+        "match_day__date", "match_day__number", "number"
+    )
+    for i, m in enumerate(played, start=1):
+        results = list(TeamMatchResult.objects.filter(match=m).select_related("team"))
+        if t.rush_target and champion is None:
+            booyah = next((r for r in results if r.placement == 1), None)
+            if booyah and totals[booyah.team_id] >= t.rush_target:
+                champion, match_no = booyah.team, i
+        if champion is not None:
+            break
+        for r in results:
+            totals[r.team_id] += r.total_points
+    on_point = []
+    if t.rush_target and champion is None:
+        ids = [tid for tid, pts in totals.items() if pts >= t.rush_target]
+        on_point = [
+            {"id": tm.pk, "name": tm.name, "slug": tm.slug, "points": totals[tm.pk]}
+            for tm in Team.objects.filter(pk__in=ids).order_by("name")
+        ]
+    return {
+        "target": t.rush_target,
+        "champion": {"id": champion.pk, "name": champion.name, "slug": champion.slug}
+        if champion
+        else None,
+        "won_in_match": match_no,
+        "match_point": on_point,
+    }
+
+
 def preview(t: Tournament) -> dict:
     """Every winner and every player's share, worked out from the uploaded matches."""
     from apps.results.ratings import board, points
@@ -169,10 +254,15 @@ def preview(t: Tournament) -> dict:
     played_matches = matches(t)
     # Prizes come from the final stage's table when there is a qualifier before it.
     scope = f"stage:{final_stage(t).pk}" if t.season.stages.count() > 1 else "season"
-    rows = {
-        r.rank: r
-        for r in StandingRow.objects.filter(season=t.season, scope=scope).select_related("team")
-    }
+    table = list(
+        StandingRow.objects.filter(season=t.season, scope=scope)
+        .select_related("team")
+        .order_by("rank")
+    )
+    rushed = rush(t)
+    if rushed and rushed["champion"]:  # the champion is 1st; the rest keep their order
+        table.sort(key=lambda r: r.team_id != rushed["champion"]["id"])
+    rows = {place: r for place, r in enumerate(table, start=1)}
     played: dict[int, Counter] = defaultdict(Counter)  # team -> player -> matches
     for r in PlayerMatchResult.objects.filter(match__in=played_matches).values("team", "player"):
         if r["team"] and r["player"]:
@@ -209,6 +299,9 @@ def preview(t: Tournament) -> dict:
                         "shares": split(prize["dc"], played[row.team_id]),
                     }
                 )
+        elif key in TEAM_KEYS or qual_places(key):
+            for team in team_prize_winners(t, key):
+                winners.append({"team": team, "shares": split(prize["dc"], played[team["id"]])})
         elif key == "mvp" and mvp:
             team = mvp["team"]
             winners.append(
@@ -259,7 +352,8 @@ def preview(t: Tournament) -> dict:
     return {
         "matches": published,
         "planned_matches": t.planned_matches,
-        "ready": published >= t.planned_matches,
+        "ready": bool(rushed["champion"]) if rushed else published >= t.planned_matches,
+        "rush": rushed,
         "prizes": prizes,
         "total_dc": sum(s["amount"] for p in prizes for w in p["winners"] for s in w["shares"]),
         "no_account": len(no_account),
@@ -285,9 +379,18 @@ def confirm(t: Tournament, actor, best_igl: Player | None = None) -> dict:
             t.best_igl = best_igl
             t.save(update_fields=["best_igl", "updated_at"])
         view = preview(t)
-        missing = [p["label"] for p in view["prizes"] if p["dc"] and not p["winners"]]
+        missing = [
+            p["label"]
+            for p in view["prizes"]
+            if p["dc"]
+            and not p["winners"]
+            and p["key"] not in TEAM_KEYS
+            and not qual_places(p["key"])
+        ]
         if any(p["key"] == "best_igl" and not p["winners"] for p in view["prizes"]):
             raise TournamentError("Pick the Best IGL first.")
+        if not view["ready"] and view["rush"]:
+            raise TournamentError("No Champion Rush winner yet.")
         if not view["ready"]:
             raise TournamentError(
                 f"Only {view['matches']} of {t.planned_matches} matches are uploaded."

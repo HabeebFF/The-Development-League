@@ -111,7 +111,7 @@ function OwnerCard({ data, block, canEdit, onChange }: { data: MySocials; block:
       <p className="text-xs font-semibold tracking-[0.2em] text-accent uppercase">{block.kind === "team" ? "Team account" : "My posts"}</p>
       <h2 className="font-display text-2xl leading-none font-extrabold uppercase">{block.name} socials</h2>
       <p className="mt-1 text-muted">
-        {per} posts a week, each on Instagram <b>and</b> TikTok, with {captionRule(data.settings)}. Any Free Fire content counts. One
+        {per} posts a week, each on Instagram <b>and</b> TikTok, with {captionRule(data.settings)}. Posts must be about The Development League: TDL scrims, tournament clips, highlights, or promoting TDL. One
         platform only counts as half.
       </p>
 

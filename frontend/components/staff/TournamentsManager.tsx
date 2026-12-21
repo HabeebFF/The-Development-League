@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { api, ApiError, type Paged, type TeamRef } from "@/lib/api";
-import { dc, naira, regText, VIA_LABEL, type Entry, type Paid, type Preview, type Tournament } from "@/lib/tournaments";
+import { dc, naira, regText, rushText, VIA_LABEL, type Entry, type Paid, type Preview, type Tournament } from "@/lib/tournaments";
 
 type QualRow = { rank: number; team: { id: number; name: string; slug: string }; points: number; through: boolean };
 type Staff = Tournament & {
@@ -214,11 +214,48 @@ function Manage({ slug, onChanged }: { slug: string; onChanged: () => void }) {
       </section>
 
       <RegistrationSettings t={t} base={base} run={run} />
+      <RushSettings t={t} base={base} run={run} />
 
       <PrizeTable t={t} base={base} run={run} />
       <Days t={t} base={base} run={run} />
       <Payout t={t} base={base} run={run} />
     </div>
+  );
+}
+
+function RushSettings({ t, base, run }: { t: Staff; base: string; run: (fn: () => Promise<unknown>) => void }) {
+  const [target, setTarget] = useState(t.champion_rush?.target ? String(t.champion_rush.target) : "");
+  const on = !!t.champion_rush;
+  return (
+    <section className="card p-4 text-sm">
+      <h3 className="section-title">Champion Rush final</h3>
+      <p className="mt-1 text-xs text-muted">
+        A team that already has the target points wins with its next Booyah in the final. 1st goes to the champion; the rest keep their
+        points order. Set the target on finals day: it shows on the public page as soon as you save it.
+      </p>
+      <div className="mt-3 flex flex-wrap items-end gap-3">
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={on} onChange={(e) => run(() => api(base, { method: "PATCH", body: { champion_rush: e.target.checked } }))} />
+          Champion Rush
+        </label>
+        {on && (
+          <>
+            <label className="block">
+              <span className="text-xs text-muted">Target points</span>
+              <input className="input mt-1 w-32" type="number" min={1} value={target} onChange={(e) => setTarget(e.target.value)} />
+            </label>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => run(() => api(base, { method: "PATCH", body: { rush_target: target ? Number(target) : null } }))}
+            >
+              {target ? "Reveal target" : "Hide target"}
+            </button>
+          </>
+        )}
+      </div>
+      {t.champion_rush && <p className="mt-2 text-xs">{rushText(t.champion_rush)}</p>}
+    </section>
   );
 }
 
