@@ -24,16 +24,23 @@ def build(
     samples: dict[int, list[tuple[float, float, float, float]]],
     header_t: float = 0.0,
     extra: list[tuple[float, int, list[int]]] = (),
+    new_numbers: bool = False,
 ) -> bytes:
     """``samples``: entity id -> [(t, x, y, z)]. One position message per time.
 
     ``extra`` adds other messages as (t, type, varints), sorted in by time.
+    ``new_numbers`` writes types 2000-2999 as 20000-20999, as the game does since
+    December 2026.
     """
+
+    def number(kind: int) -> int:
+        return kind + 18000 if new_numbers and 2000 <= kind < 3000 else kind
+
     out = bytearray(_message(header_t, 100, b"\x01\x02\x03"))
     state = [_zz(len(samples))]
     for entity in samples:
         state += [entity] + [0] * 12
-    out += _message(header_t, 2055, b"".join(_varint(v) for v in state))
+    out += _message(header_t, number(2055), b"".join(_varint(v) for v in state))
     by_time: dict[float, list[tuple[int, float, float, float]]] = {}
     for entity, rows in samples.items():
         for t, x, y, z in rows:
@@ -48,7 +55,7 @@ def build(
         messages.append((t, 2054, tokens))
     messages += list(extra)
     for t, kind, tokens in sorted(messages, key=lambda m: m[0]):
-        out += _message(t, kind, b"".join(_varint(v) for v in tokens))
+        out += _message(t, number(kind), b"".join(_varint(v) for v in tokens))
     return bytes(out)
 
 
