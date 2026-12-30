@@ -13,6 +13,10 @@ positions: median error under 0.5 m):
 
 - The file is a chain of messages [0x00][f32 time][u8 flag][u16 type][u16 len][payload]
   (little-endian). time is game seconds, the same clock as the .json.
+- Files from late December 2026 number message types 2000-2999 as 20000-20999 (2054 is
+  now 20054). The payloads are unchanged and no file seen mixes the two, so
+  ``iter_messages`` gives both back under the old numbers used here. Types below 2000
+  (hits, Bolt Makers, Dinoculars) kept their numbers.
 - Type 2054 holds positions: 0, zigzag(N), then N records of 19 unsigned LEB128
   varints (player index = low 24 bits of the entity id, then x, y, z as zigzag
   millimetres, then 15 fields not decoded), then 0 and a frame counter.
@@ -75,6 +79,10 @@ MSG_FLYING = 2005  # one sample of a flying object (UAVs)
 MSG_THUNDER_AREA = 157  # a Bolt Maker lightning zone
 MSG_DINOCULARS = 847  # a Dinoculars scan of a spot on the map
 MSG_HIT = 106  # one hit: attacker, victim, damage, weapon
+
+# Newer files: types 2000-2999 are written as 20000-20999
+_MOVED_TYPES = range(20000, 21000)
+_MOVED_BY = 18000
 
 KIND_PLAYER_UAV = 1006
 KIND_GENERAL_UAV = 0
@@ -156,7 +164,8 @@ def iter_messages(data):
 
     Layout: [0x00][f32 time][u8 flag][u16 type][u16 len][payload] repeated,
     starting at offset 0. On a framing error it resyncs by scanning forward
-    for a header that chains into a second valid header.
+    for a header that chains into a second valid header. Types are always the old
+    numbers, whichever version of the game wrote the file.
     """
     try:
         data = memoryview(data).tobytes() if not isinstance(data, bytes) else data
@@ -173,6 +182,8 @@ def iter_messages(data):
                 return
             continue
         t, flag, mtype, ln = h
+        if mtype in _MOVED_TYPES:
+            mtype -= _MOVED_BY
         yield p, t, flag, mtype, data[p + 9 : p + 9 + ln]
         last_t = t if last_t is None else max(last_t, t)
         p += 10 + ln

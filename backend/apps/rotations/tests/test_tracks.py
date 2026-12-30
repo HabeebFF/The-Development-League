@@ -74,3 +74,22 @@ def test_parser_reads_dinoculars_scans():
     assert found["owner"] == A and found["range"] == 50.0 and found["duration"] == 3.0
     assert (found["x"], found["z"]) == (102.9, -375.2)
     assert round(found["t"], 1) == 259.4
+
+
+def test_parser_reads_files_with_the_new_message_numbers():
+    from .replay_bin_factory import bolt, scan, uav
+
+    samples = {A: [(60.0, 1.0, 5.0, 2.0), (60.2, 2.0, 5.0, 3.0)], B: [(60.0, 9.0, 6.0, 8.0)]}
+    extra = [
+        (61.0, 106, [A, B, 90, 0, 70, 0, 0, 2]),  # types below 2000 keep their numbers
+        uav(100.0, 9, A, 1006, 10.0, 60.0, 20.0),
+        bolt(300.0, B, 40.0, -30.0),
+        scan(310.0, A, 5.0, 6.0),
+    ]
+    old = build(samples, extra=extra)
+    new = build(samples, extra=extra, new_numbers=True)
+    assert old != new
+    assert {m[3] for m in replay_bin.iter_messages(new)} == {100, 106, 157, 847, 2005, 2054, 2055}
+    assert set(replay_bin.parse_tracks(new)) == {A, B}
+    for parse in (replay_bin.parse_tracks, replay_bin.parse_objects, replay_bin.parse_hits):
+        assert parse(new) == parse(old) and parse(new)
