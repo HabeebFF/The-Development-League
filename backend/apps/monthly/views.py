@@ -52,6 +52,7 @@ def road_data(road: Road, *, with_table: bool = True) -> dict:
         "pool": pool,
         "pool_fixed": pots["fixed"],
         "pool_cap": road.pool_cap,
+        "window": services.window(road),
         "pots": {"instagram": pots["instagram"], "tiktok": pots["tiktok"]},
         "prizes": services.prize_rows(pool or 0),  # DC is fixed, so show it even at ₦0
         "content_prize": None,  # no cash for best content (Habeeb 2026-12-21)
@@ -104,6 +105,9 @@ class RoadForm(serializers.Serializer):
     missed_weeks_allowed = serializers.IntegerField(min_value=0, max_value=8, required=False)
     pool_naira = serializers.IntegerField(min_value=0, required=False, allow_null=True)
     pool_cap = serializers.IntegerField(min_value=0, required=False, allow_null=True)
+    posts_from = serializers.DateField(required=False, allow_null=True)
+    posts_until = serializers.DateField(required=False, allow_null=True)
+    counts_until = serializers.DateField(required=False, allow_null=True)
     tournament = serializers.SlugField(required=False, allow_null=True, allow_blank=True)
     content_cash_paid = serializers.BooleanField(required=False)
 
@@ -125,6 +129,11 @@ def _apply(road: Road, data: dict) -> None:
     total = road.results_weight + road.team_posts_weight + road.player_posts_weight
     if total != 100:
         raise ValidationError({"detail": "The three weights add up to 100."})
+    win = services.window(road)
+    if not win["from"] <= win["until"] <= win["counts_until"]:
+        raise ValidationError(
+            {"detail": "Check the dates: posting opens, then closes, then numbers stop."}
+        )
     if road.starts_on.weekday() != 0:
         raise ValidationError({"starts_on": "A Road starts on a Monday."})
     road.save()

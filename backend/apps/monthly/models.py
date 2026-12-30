@@ -43,6 +43,12 @@ class Road(TimeStampedModel):
         blank=True,
         help_text="A fixed prize pool for the next tournament (empty: built from reach)",
     )
+    # The posting window (Lagos dates). Only posts published from posts_from to posts_until
+    # count, and their numbers stop counting after counts_until. Blank = the Road's own dates
+    # (and 7 days after its last day for the numbers).
+    posts_from = models.DateField(null=True, blank=True)
+    posts_until = models.DateField(null=True, blank=True)
+    counts_until = models.DateField(null=True, blank=True)
     seeded_at = models.DateTimeField(null=True, blank=True)
     pool_cap = models.PositiveIntegerField(
         null=True,

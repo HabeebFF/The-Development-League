@@ -25,6 +25,14 @@ test("half posts and the caption rule", () => {
   );
 });
 
+test("posting window in words", async () => {
+  const { windowText } = await import("./socials.ts");
+  assert.equal(
+    windowText({ from: "2027-01-12", until: "2027-01-31", counts_until: "2027-02-03" }),
+    "Only posts made Tue 12 Jan to Sun 31 Jan count. Their views and likes count until Wed 3 Feb.",
+  );
+});
+
 test("connect line and flags", async () => {
   const { connectText, flagText } = await import("./socials.ts");
   assert.equal(connectText({ connected: false, last_sync_at: null, sync_error: "" }), "Not connected: paste your post links below.");

@@ -58,6 +58,52 @@ def open_weeks(now: dt.datetime | None = None) -> list[dt.date]:
     return [week]
 
 
+def lagos_day(moment: dt.datetime) -> dt.date:
+    return timezone.localtime(moment, local_tz()).date()
+
+
+def post_window(now: dt.datetime | None = None) -> dict | None:
+    """This month's posting window from the monthly Road: {"from", "until", "counts_until"}
+    (Lagos dates). None when no Road is set up (then no date limits apply)."""
+    from apps.monthly import services as monthly
+
+    road = monthly.current(lagos_day(now or timezone.now()))
+    return monthly.window(road) if road else None
+
+
+def fmt_day(day: dt.date) -> str:
+    return f"{day:%a} {day.day} {day:%b}"
+
+
+def window_error(posted_at: dt.datetime | None, win: dict | None, now=None) -> str:
+    """Why a post can't count under the window ("" if it can)."""
+    if win is None:
+        return ""
+    today = lagos_day(now or timezone.now())
+    if today < win["from"]:
+        return f"Posting opens on {fmt_day(win['from'])}."
+    if posted_at is None:
+        return "" if today <= win["until"] else f"Posting closed on {fmt_day(win['until'])}."
+    day = lagos_day(posted_at)
+    if day < win["from"]:
+        return (
+            f"That post is from {fmt_day(day)}. Only posts made from {fmt_day(win['from'])} "
+            f"to {fmt_day(win['until'])} count."
+        )
+    if day > win["until"]:
+        return f"Posting closed on {fmt_day(win['until'])}."
+    return ""
+
+
+def in_window(post: SocialPost, win: dict | None) -> bool:
+    """A post published inside the window (a post with no known date: by its week)."""
+    if win is None:
+        return True
+    if post.posted_at is not None:
+        return win["from"] <= lagos_day(post.posted_at) <= win["until"]
+    return monday(win["from"]) <= post.week <= win["until"]
+
+
 # -- handles -------------------------------------------------------------------------------------
 
 
@@ -289,6 +335,8 @@ def add_post(
     now = now or timezone.now()
     weeks = open_weeks(now)
     posted_at = tiktok_time(link.post_id) if link.platform == Platform.TIKTOK else None
+    if problem := window_error(posted_at, post_window(now), now):
+        raise SocialError(problem)
     if posted_at is not None:
         week = week_of(posted_at)
         if week not in weeks:
@@ -380,9 +428,16 @@ def per_week(kind: str) -> int:
     return conf.team_posts_per_week if kind == "team" else conf.player_posts_per_week
 
 
-def week_counts(weeks: list[dt.date], *, teams=None, players=None) -> dict:
-    """{("team"|"player", id): {week: {"IG": n, "TT": n}}} of approved posts."""
+def week_counts(weeks: list[dt.date], *, teams=None, players=None, window=None) -> dict:
+    """{("team"|"player", id): {week: {"IG": n, "TT": n}}} of approved posts (inside the
+    posting window, when one is given)."""
     rows = SocialPost.objects.filter(status=ST.APPROVED, week__in=weeks)
+    if window is not None:
+        start = dt.datetime.combine(window["from"], dt.time(), local_tz())
+        end = dt.datetime.combine(window["until"] + dt.timedelta(days=1), dt.time(), local_tz())
+        from django.db.models import Q as _Q
+
+        rows = rows.filter(_Q(posted_at__isnull=True) | _Q(posted_at__gte=start, posted_at__lt=end))
     if teams is not None or players is not None:
         from django.db.models import Q
 

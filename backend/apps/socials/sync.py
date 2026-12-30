@@ -15,7 +15,7 @@ from collections import Counter
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from . import platforms, reach
+from . import platforms, reach, services
 from .models import (
     Platform,
     PostSnapshot,
@@ -35,7 +35,13 @@ def tags_tdl(caption: str, platform: str, conf: SocialSettings) -> bool:
     return has_hashtag(caption, conf.hashtag) or has_mention(caption, conf.tdl_handle(platform))
 
 
-def _match(conn: SocialConnection, m: platforms.Media, conf: SocialSettings) -> SocialPost | None:
+def _match(
+    conn: SocialConnection,
+    m: platforms.Media,
+    conf: SocialSettings,
+    win: dict | None = None,
+    now=None,
+) -> SocialPost | None:
     """The post on the site for this media, made or approved here when the caption tags TDL."""
     handle = conn.handle
     post = SocialPost.objects.filter(platform=handle.platform, post_id=m.post_id).first()
@@ -45,6 +51,8 @@ def _match(conn: SocialConnection, m: platforms.Media, conf: SocialSettings) -> 
     if post is None:
         if not ok or not m.posted_at:
             return None
+        if services.window_error(m.posted_at, win, now):
+            return None  # posted before (or after) this month's posting window
         post = SocialPost(
             handle=handle,
             platform=handle.platform,
@@ -91,6 +99,7 @@ def sync_connection(
     """Pull one account. Returns how many posts got a new snapshot."""
     now = now or timezone.now()
     conf = conf or SocialSettings.get()
+    win = services.post_window(now)
     ig = conn.handle.platform == Platform.INSTAGRAM
     margin = dt.timedelta(days=7) if ig else dt.timedelta(hours=2)
     if conn.expires_at and conn.expires_at - now < margin:
@@ -101,7 +110,7 @@ def sync_connection(
     ) | {conf.tdl_handle(conn.handle.platform)}
     done = 0
     for m in media:
-        post = _match(conn, m, conf)
+        post = _match(conn, m, conf, win, now)
         if post is None or post.status != ST.APPROVED:
             continue
         snap = PostSnapshot(
