@@ -93,6 +93,7 @@ def _settings() -> dict:
         "tiktok_handle": conf.tiktok_handle,
         "team_posts_per_week": conf.team_posts_per_week,
         "player_posts_per_week": conf.player_posts_per_week,
+        "window": services.post_window(),
         "connect": {
             "instagram": platforms.configured(Platform.INSTAGRAM),
             "tiktok": platforms.configured(Platform.TIKTOK),

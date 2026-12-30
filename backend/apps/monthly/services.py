@@ -69,6 +69,18 @@ def road_weeks(road: Road) -> list[dt.date]:
     return [road.starts_on + dt.timedelta(days=7 * i) for i in range(road.weeks)]
 
 
+def window(road: Road) -> dict:
+    """The posting window: first and last day a post can be published, and the last day its
+    numbers count (Lagos dates)."""
+    first = road.posts_from or road.starts_on
+    last = road.posts_until or road_end(road)
+    return {
+        "from": first,
+        "until": last,
+        "counts_until": road.counts_until or last + dt.timedelta(days=7),
+    }
+
+
 def road_end(road: Road) -> dt.date:
     """The Road's last day (a Sunday)."""
     return road.starts_on + dt.timedelta(days=7 * road.weeks - 1)
@@ -123,7 +135,10 @@ def table(road: Road) -> list[dict]:
     ):
         roster[tid].append(pid)
     counts = socials.week_counts(
-        weeks, teams=teams, players=[p for ids in roster.values() for p in ids]
+        weeks,
+        teams=teams,
+        players=[p for ids in roster.values() for p in ids],
+        window=window(road),
     )
     team_per, player_per = socials.per_week("team"), socials.per_week("player")
     team_max = team_per * len(weeks)
@@ -197,7 +212,7 @@ def table(road: Road) -> list[dict]:
 def pool(road: Road) -> dict:
     """The tournament's prize pool: fixed by staff, or grown from this Road's reach
     (each platform's pot up to its cap)."""
-    pots = reach.pool(road_weeks(road), road.pool_cap)
+    pots = reach.pool(road_weeks(road), road.pool_cap, window(road))
     fixed = road.pool_naira is not None
     return {"fixed": fixed, "naira": road.pool_naira if fixed else pots["total"], **pots}
 

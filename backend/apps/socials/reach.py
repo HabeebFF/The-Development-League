@@ -79,11 +79,18 @@ def burst(times: list[str], window_min: int = 10, share: float = 0.6, least: int
 # -- points per post -----------------------------------------------------------------------------
 
 
-def counted_snapshot(post: SocialPost) -> PostSnapshot | None:
-    """The latest snapshot inside the post's first 7 days (all of them if no posting time)."""
+def counted_snapshot(post: SocialPost, counts_until: dt.date | None = None) -> PostSnapshot | None:
+    """The latest snapshot inside the post's first 7 days (all of them if no posting time),
+    and not after the month's last counting day."""
     rows = post.snapshots.all()
     if post.posted_at:
         rows = rows.filter(taken_at__lte=post.posted_at + dt.timedelta(days=COUNT_DAYS, hours=12))
+    if counts_until is not None:
+        from apps.scrims.services import local_tz
+
+        # The 06:00 pull on the day after still reads the last day's numbers.
+        end = dt.datetime.combine(counts_until + dt.timedelta(days=1), dt.time(12), local_tz())
+        rows = rows.filter(taken_at__lte=end)
     return rows.order_by("-taken_at").first()
 
 
@@ -117,12 +124,14 @@ def normal(post: SocialPost, conf: SocialSettings) -> Decimal | None:
     return Decimal(statistics.median(values)) if len(values) >= 3 else None
 
 
-def post_points(post: SocialPost, conf: SocialSettings | None = None) -> Decimal:
+def post_points(
+    post: SocialPost, conf: SocialSettings | None = None, counts_until: dt.date | None = None
+) -> Decimal:
     """What a post adds to its platform's pot, after the per-post cap and flags."""
     conf = conf or SocialSettings.get()
     if post.status != SocialPost.Status.APPROVED or post.flag == F.FAKE:
         return Decimal(0)
-    pts = raw_points(counted_snapshot(post), post.platform, conf)
+    pts = raw_points(counted_snapshot(post, counts_until), post.platform, conf)
     usual = normal(post, conf)
     if post.flag == F.FLAGGED:
         return min(pts, usual) if usual is not None else Decimal(0)
@@ -223,16 +232,21 @@ def strikes_by_team(weeks: list[dt.date]) -> dict[int, int]:
 def pot(
     platform: str, weeks: list[dt.date], conf: SocialSettings | None = None,
     cap: int | None = None,
+    window: dict | None = None,
 ) -> dict:  # fmt: skip
     """One platform's pot for a Road: points after the caps, the naira and the top posts."""
     conf = conf or SocialSettings.get()
     cap = conf.pot_cap if cap is None else cap
+    from .services import in_window
+
     posts = list(
         SocialPost.objects.filter(
             platform=platform, week__in=weeks, status=SocialPost.Status.APPROVED
         ).select_related("handle__player", "handle__team", "handle__connection")
     )
+    posts = [p for p in posts if in_window(p, window)]
     connected = [p for p in posts if hasattr(p.handle, "connection")]
+    until = window["counts_until"] if window else None
     per_naira = (
         conf.ig_points_per_naira if platform == Platform.INSTAGRAM else conf.tt_points_per_naira
     )
@@ -243,7 +257,7 @@ def pot(
             "naira": naira // 10_000 * 10_000, "cap": cap, "top": [],
         }  # fmt: skip
     banned = fake_handles(weeks)
-    by_post = {p.pk: post_points(p, conf) for p in connected if p.handle_id not in banned}
+    by_post = {p.pk: post_points(p, conf, until) for p in connected if p.handle_id not in banned}
     total = sum(by_post.values(), Decimal(0))
     # The caps: one account at most 5% of the platform's points, one team at most 15%.
     account: dict[int, Decimal] = defaultdict(Decimal)
@@ -270,9 +284,10 @@ def pot(
     }  # fmt: skip
 
 
-def pool(weeks: list[dt.date], cap: int | None = None) -> dict:
+def pool(weeks: list[dt.date], cap: int | None = None, window: dict | None = None) -> dict:
     """Both pots. ``cap`` is a total for the month, split evenly between the platforms."""
     conf = SocialSettings.get()
     each = None if cap is None else cap // 2
-    ig, tt = pot(Platform.INSTAGRAM, weeks, conf, each), pot(Platform.TIKTOK, weeks, conf, each)
+    ig = pot(Platform.INSTAGRAM, weeks, conf, each, window)
+    tt = pot(Platform.TIKTOK, weeks, conf, each, window)
     return {"instagram": ig, "tiktok": tt, "total": ig["naira"] + tt["naira"]}
